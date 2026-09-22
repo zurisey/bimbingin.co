@@ -3,21 +3,21 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "../../lib/supabase";
 import { 
   User, BookOpen, MessageCircle, Clock, ShieldCheck, CheckCircle, 
-  X, Camera, ArrowLeft, Play, Square, Share2, Send, LogOut 
+  X, Camera, ArrowLeft, Play, Square, Share2, Send, LogOut, UploadCloud 
 } from "lucide-react";
 
 // ==========================================
 // 1. DASHBOARD HOME
 // ==========================================
 export const DashHome = () => (
-  <div className="p-6 md:p-8 w-full max-w-5xl mx-auto font-sans">
-    <h1 className="text-2xl md:text-4xl font-extrabold text-slate-900 mb-8 tracking-tight">Dasbor Akademik</h1>
-    <div className="bg-bimbingin-dark rounded-3xl p-8 md:p-12 text-white mb-8 shadow-xl relative overflow-hidden">
+  <div className="p-4 md:p-8 w-full max-w-5xl mx-auto font-sans">
+    <h1 className="text-2xl md:text-4xl font-extrabold text-slate-900 mb-6 md:mb-8 tracking-tight">Dasbor Akademik</h1>
+    <div className="bg-bimbingin-dark rounded-3xl p-6 md:p-12 text-white mb-8 shadow-xl relative overflow-hidden">
       <div className="relative z-10">
-        <span className="inline-block px-3 py-1 bg-bimbingin-mustard text-bimbingin-dark text-xs font-extrabold uppercase tracking-wider rounded-full mb-4">Promo Eksklusif</span>
-        <h3 className="font-bold text-2xl md:text-3xl mb-2">Potongan Bimbingan 20%</h3>
-        <p className="text-sm md:text-base text-slate-300 mb-8 max-w-md">Gunakan kode PROMO20 pada saat pembayaran tagihan mentor Anda.</p>
-        <button onClick={() => alert("Kode PROMO20 tersalin!")} className="bg-white text-bimbingin-dark px-8 py-3 rounded-xl text-sm font-bold transition hover:bg-slate-100 shadow-md">
+        <span className="inline-block px-3 py-1 bg-bimbingin-mustard text-bimbingin-dark text-[10px] md:text-xs font-extrabold uppercase tracking-wider rounded-full mb-4">Promo Eksklusif</span>
+        <h3 className="font-bold text-xl md:text-3xl mb-2 leading-tight">Potongan Bimbingan 20%</h3>
+        <p className="text-xs md:text-base text-slate-300 mb-6 md:mb-8 max-w-md">Gunakan kode PROMO20 pada saat pembayaran tagihan mentor Anda.</p>
+        <button onClick={() => alert("Kode PROMO20 tersalin!")} className="bg-white text-bimbingin-dark px-6 md:px-8 py-2.5 md:py-3 rounded-xl text-xs md:text-sm font-bold transition hover:bg-slate-100 shadow-md">
           Salin Kode
         </button>
       </div>
@@ -26,31 +26,36 @@ export const DashHome = () => (
 );
 
 // ==========================================
-// 2. DASHBOARD SEARCH (Pencarian & Penjadwalan)
+// 2. DASHBOARD SEARCH (Pencarian, History, & Penjadwalan)
 // ==========================================
 export const DashSearch = () => {
   const navigate = useNavigate();
   const [allMentors, setAllMentors] = useState([]); 
   const [displayedMentors, setDisplayedMentors] = useState([]); 
   const [searchTerm, setSearchTerm] = useState("");
+  const [searchHistory, setSearchHistory] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isFocused, setIsFocused] = useState(false);
 
-  // State Modal Penjadwalan Sesi
   const [selectedMentor, setSelectedMentor] = useState(null);
   const [scheduleForm, setScheduleForm] = useState({ date: "", time: "10:00", duration: 60 });
 
   useEffect(() => {
+    const history = JSON.parse(localStorage.getItem('bimbingin_search_history')) || [];
+    setSearchHistory(history);
+
     const fetchAllMentors = async () => {
       setIsLoading(true);
-      const { data, error } = await supabase
-        .from('merchants')
-        .select(`id, specialization, bio, hourly_rate, is_open, schedule_days, schedule_hours, profiles(full_name, university, major)`)
-        .eq('is_verified', true);
-        
-      if (!error) {
-        setAllMentors(data || []);
-        setDisplayedMentors(data || []);
-      }
+      const { data: merchantsData } = await supabase.from('merchants').select('*').eq('is_verified', true);
+      const { data: profilesData } = await supabase.from('profiles').select('*');
+
+      const formattedData = merchantsData?.map(merchant => {
+        const matchedProfile = profilesData?.find(p => p.id === merchant.id) || {};
+        return { ...merchant, profileData: matchedProfile };
+      }) || [];
+      
+      setAllMentors(formattedData);
+      setDisplayedMentors(formattedData);
       setIsLoading(false);
     };
     fetchAllMentors();
@@ -63,13 +68,34 @@ export const DashSearch = () => {
     }
     const lower = searchTerm.toLowerCase();
     const filtered = allMentors.filter(m => 
-      m.profiles?.full_name?.toLowerCase().includes(lower) ||
+      m.profileData?.full_name?.toLowerCase().includes(lower) ||
       m.specialization?.toLowerCase().includes(lower) ||
-      m.profiles?.university?.toLowerCase().includes(lower) ||
-      m.profiles?.major?.toLowerCase().includes(lower)
+      m.profileData?.university?.toLowerCase().includes(lower)
     );
     setDisplayedMentors(filtered);
   }, [searchTerm, allMentors]);
+
+  const saveToHistory = (term) => {
+    if (!term.trim()) return;
+    const newHistory = [term, ...searchHistory.filter(h => h !== term)].slice(0, 5);
+    setSearchHistory(newHistory);
+    localStorage.setItem('bimbingin_search_history', JSON.stringify(newHistory));
+  };
+
+  const clearHistory = () => {
+    setSearchHistory([]);
+    localStorage.removeItem('bimbingin_search_history');
+  };
+
+  const handleClearSearch = () => {
+    setSearchTerm("");
+    setIsFocused(false);
+  };
+
+  const handleSelectHistory = (term) => {
+    setSearchTerm(term);
+    setIsFocused(false);
+  };
 
   const handleOpenScheduleModal = (mentor) => {
     if (!mentor.is_open) return alert("Maaf, mentor ini sedang menutup lapaknya.");
@@ -80,100 +106,130 @@ export const DashSearch = () => {
     e.preventDefault();
     if (!scheduleForm.date || !scheduleForm.time) return alert("Mohon lengkapi tanggal dan jam bimbingan.");
 
-    const rawRate = parseInt(selectedMentor.hourly_rate);
+    const rawRate = parseInt(selectedMentor.hourly_rate) || 0;
     const totalAmount = (rawRate * scheduleForm.duration) / 60;
 
-    if (window.confirm(`Konfirmasi Bimbingan:\nTanggal: ${scheduleForm.date}\nJam: ${scheduleForm.time}\nDurasi: ${scheduleForm.duration} Menit\nTotal: Rp ${totalAmount.toLocaleString('id-ID')}\n\nLanjutkan Pembayaran?`)) {
+    if (window.confirm(`Konfirmasi Pemesanan\n\nMentor: ${selectedMentor.profileData?.full_name}\nJadwal: ${scheduleForm.date} pkl ${scheduleForm.time}\nTotal Tagihan: Rp ${totalAmount.toLocaleString('id-ID')}\n\nLanjutkan dengan Simulasi Pembayaran?`)) {
+      saveToHistory(searchTerm); 
       const { data: { user } } = await supabase.auth.getUser();
       
-      const { data: trx, error } = await supabase.from('transactions').insert([{
+      // Hapus field 'status' jika menyebabkan error Enum, cukup kirim data utama
+      const { data: trx, error: trxError } = await supabase.from('transactions').insert([{
         student_id: user.id,
         merchant_id: selectedMentor.id,
         amount: totalAmount,
-        status: 'settlement',
         session_status: 'WAITING',
         schedule_date: scheduleForm.date,
         schedule_time: scheduleForm.time,
         duration_minutes: parseInt(scheduleForm.duration)
       }]).select().single();
 
-      if (error) {
-        alert("Gagal membuat transaksi: " + error.message);
+      if (trxError) {
+        alert("Gagal membuat transaksi: " + trxError.message);
       } else {
         await supabase.from('chats').insert([{
           transaction_id: trx.id,
           sender_id: user.id,
-          message: "Halo, apakah bimbingan dapat kita mulai?"
+          message: "Halo! Apakah bimbingan dapat kita mulai sesuai jadwal?"
         }]);
 
-        alert("Pembayaran Berhasil! Sesi bimbingan aktif di menu Chat.");
+        alert("Sesi berhasil dibuat!\nAnda akan dialihkan ke ruang obrolan.");
         setSelectedMentor(null);
-        navigate('/app/chat');
+        navigate('/app/chat'); 
       }
     }
   };
 
   const handleShare = (mentorName) => {
     const url = `${window.location.origin}/app/search?q=${encodeURIComponent(mentorName)}`;
-    navigator.clipboard.writeText(`Cek mentor ${mentorName} di Bimbingin.id!\n${url}`);
+    navigator.clipboard.writeText(`Temukan mentor ${mentorName} di Bimbingin.id!\n${url}`);
     alert("Tautan profil mentor berhasil disalin!");
   };
 
   return (
-    <div className="p-6 md:p-8 w-full max-w-5xl mx-auto font-sans relative">
-      <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900 mb-6 tracking-tight">Cari Mentor</h2>
+    <div className="p-4 md:p-8 w-full max-w-5xl mx-auto font-sans relative pb-24">
+      <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900 mb-4 md:mb-6 tracking-tight">Cari Mentor</h2>
       
-      <div className="relative mb-6">
+      <div className="relative mb-2">
         <input 
           type="text" 
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
+          onFocus={() => setIsFocused(true)}
+          onBlur={() => setTimeout(() => setIsFocused(false), 200)} 
+          onKeyDown={(e) => e.key === 'Enter' && saveToHistory(searchTerm)}
           placeholder="Cari nama mentor, spesialisasi, atau kampus..." 
-          className="w-full px-5 py-4 bg-white border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-bimbingin-teal text-sm md:text-base font-medium shadow-sm" 
+          className="w-full px-4 py-3 md:py-4 bg-white border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-bimbingin-teal text-sm md:text-base font-medium shadow-sm pr-12" 
         />
+        {searchTerm && (
+          <button onClick={handleClearSearch} className="absolute right-4 top-1/2 -translate-y-1/2 p-1 bg-slate-100 text-slate-500 hover:text-slate-800 rounded-full transition">
+            <X size={16} />
+          </button>
+        )}
       </div>
 
+      {isFocused && searchHistory.length > 0 && !searchTerm && (
+        <div className="absolute z-20 w-full md:w-[calc(100%-4rem)] max-w-5xl bg-white border border-slate-200 rounded-2xl shadow-xl mt-1 overflow-hidden">
+          <div className="flex justify-between items-center px-4 py-3 border-b border-slate-100 bg-slate-50">
+            <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">Pencarian Terakhir</span>
+            <button onClick={clearHistory} className="text-[10px] font-bold text-red-500 hover:text-red-700">Hapus Semua</button>
+          </div>
+          <ul className="py-1">
+            {searchHistory.map((term, idx) => (
+              <li key={idx}>
+                <button onClick={() => handleSelectHistory(term)} className="w-full text-left px-4 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-3 transition">
+                  <Clock size={14} className="text-slate-400" /> {term}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div className="mb-6"></div>
+
       {isLoading ? (
-        <div className="text-center py-12 text-sm font-bold text-bimbingin-teal animate-pulse">Memuat daftar mentor...</div>
+        <div className="text-center py-12 text-sm font-bold text-bimbingin-teal animate-pulse">Memuat...</div>
       ) : displayedMentors.length === 0 ? (
-        <div className="text-center py-16 bg-white rounded-3xl border border-dashed border-slate-200 shadow-sm">
+        <div className="text-center py-12 bg-white rounded-3xl border border-dashed border-slate-200 shadow-sm">
           <p className="text-sm font-bold text-slate-500">Mentor tidak ditemukan.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5 relative z-10">
           {displayedMentors.map((mentor) => (
-            <div key={mentor.id} className="p-6 border-2 border-transparent hover:border-bimbingin-teal rounded-3xl bg-white shadow-md transition flex flex-col">
+            <div key={mentor.id} className="p-5 md:p-6 border border-slate-200 hover:border-bimbingin-teal rounded-3xl bg-white shadow-sm hover:shadow-md transition flex flex-col">
               <div className="flex justify-between items-start mb-4">
-                <div className="flex gap-4 items-center">
-                  <div className="w-14 h-14 bg-bimbingin-dark text-bimbingin-mustard rounded-2xl flex items-center justify-center font-extrabold text-2xl uppercase shadow-md">
-                    {mentor.profiles?.full_name?.charAt(0)}
+                <div className="flex gap-3 items-center">
+                  <div className="w-12 h-12 bg-bimbingin-dark text-bimbingin-mustard rounded-2xl flex items-center justify-center font-extrabold text-xl uppercase shrink-0">
+                    {mentor.profileData?.full_name?.charAt(0) || 'M'}
                   </div>
-                  <div>
-                    <h4 className="font-extrabold text-lg text-slate-900 flex items-center gap-1">
-                      {mentor.profiles?.full_name} <ShieldCheck size={18} className="text-blue-500" />
+                  <div className="overflow-hidden pr-2">
+                    <h4 className="font-extrabold text-base md:text-lg text-slate-900 flex items-center gap-1 line-clamp-1">
+                      {mentor.profileData?.full_name || "Nama Tidak Diketahui"} <ShieldCheck size={16} className="text-blue-500 shrink-0" />
                     </h4>
-                    <p className="text-[10px] font-extrabold text-bimbingin-teal uppercase">{mentor.profiles?.university}</p>
+                    <p className="text-[10px] font-extrabold text-bimbingin-teal uppercase line-clamp-1">{mentor.profileData?.university || "-"}</p>
                   </div>
                 </div>
-                <button onClick={() => handleShare(mentor.profiles?.full_name)} className="p-2 bg-slate-50 text-slate-500 hover:text-bimbingin-teal rounded-full border border-slate-100 shadow-sm" title="Bagikan Profil">
-                  <Share2 size={16} />
+                <button onClick={() => handleShare(mentor.profileData?.full_name)} className="p-2 bg-slate-50 text-slate-500 hover:text-bimbingin-teal rounded-full border border-slate-100 shadow-sm shrink-0">
+                  <Share2 size={14} />
                 </button>
               </div>
 
-              <div className="flex flex-wrap gap-1.5 mb-4">
-                {mentor.specialization?.split(',').map((tag, idx) => (
-                  <span key={idx} className="text-[10px] font-extrabold bg-slate-100 text-slate-700 px-3 py-1 rounded-lg uppercase">{tag.trim()}</span>
+              {/* FITUR SPESIALISASI DITAMPILKAN KEMBALI */}
+              <div className="flex flex-wrap gap-1.5 mb-3">
+                {mentor.specialization?.split(',').slice(0, 3).map((tag, idx) => (
+                  <span key={idx} className="text-[9px] md:text-[10px] font-extrabold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg uppercase">{tag.trim()}</span>
                 ))}
               </div>
 
-              <p className="text-sm text-slate-600 line-clamp-2 mb-6 font-medium">{mentor.bio}</p>
-
+              <p className="text-xs md:text-sm text-slate-600 line-clamp-2 mb-4 font-medium h-10">{mentor.bio}</p>
+              
               <div className="border-t border-slate-100 pt-4 mt-auto flex justify-between items-center">
                 <div>
-                  <p className="text-[10px] text-slate-400 font-extrabold uppercase">Tarif</p>
-                  <p className="text-base font-extrabold text-slate-900">Rp {parseInt(mentor.hourly_rate || 0).toLocaleString('id-ID')}<span className="text-xs font-normal">/jam</span></p>
+                  <p className="text-[10px] text-slate-400 font-extrabold uppercase mb-0.5">Tarif / Jam</p>
+                  <p className="text-sm md:text-base font-extrabold text-slate-900">Rp {parseInt(mentor.hourly_rate || 0).toLocaleString('id-ID')}</p>
                 </div>
-                <button onClick={() => handleOpenScheduleModal(mentor)} className="px-6 py-2.5 bg-bimbingin-dark text-white font-extrabold rounded-xl hover:bg-bimbingin-teal transition text-sm shadow-md">
+                <button onClick={() => handleOpenScheduleModal(mentor)} className="px-5 py-2 bg-bimbingin-dark text-white font-extrabold rounded-xl hover:bg-bimbingin-teal text-xs shadow-sm">
                   Pesan
                 </button>
               </div>
@@ -183,32 +239,32 @@ export const DashSearch = () => {
       )}
 
       {selectedMentor && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
-          <div className="bg-white rounded-3xl p-6 md:p-8 max-w-md w-full shadow-2xl relative">
-            <button onClick={() => setSelectedMentor(null)} className="absolute right-5 top-5 text-slate-400 hover:text-red-500"><X size={20}/></button>
-            <h3 className="text-xl font-extrabold text-slate-900 mb-1">Atur Jadwal Bimbingan</h3>
-            <p className="text-xs text-slate-500 mb-6">Pilih waktu temu bersama {selectedMentor.profiles?.full_name}</p>
+        <div className="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center p-4 backdrop-blur-sm">
+          <div className="bg-white rounded-3xl p-6 md:p-8 max-w-sm md:max-w-md w-full shadow-2xl relative">
+            <button onClick={() => setSelectedMentor(null)} className="absolute right-5 top-5 text-slate-400 hover:text-red-500 bg-slate-100 p-2 rounded-full"><X size={16}/></button>
+            <h3 className="text-lg md:text-xl font-extrabold text-slate-900 mb-1 pr-8">Atur Jadwal Bimbingan</h3>
+            <p className="text-[10px] md:text-xs text-slate-500 mb-6">Pilih waktu temu bersama {selectedMentor.profileData?.full_name}</p>
+
             <form onSubmit={handleConfirmOrder} className="space-y-4">
               <div>
-                <label className="text-[10px] font-extrabold text-slate-500 uppercase block mb-1">Tanggal Bimbingan</label>
-                <input type="date" required value={scheduleForm.date} onChange={e => setScheduleForm({...scheduleForm, date: e.target.value})} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium outline-none focus:ring-2 focus:ring-bimbingin-teal" />
+                <label className="text-[10px] font-extrabold text-slate-500 uppercase block mb-1">Tanggal</label>
+                <input type="date" required value={scheduleForm.date} onChange={e => setScheduleForm({...scheduleForm, date: e.target.value})} className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none" />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-[10px] font-extrabold text-slate-500 uppercase block mb-1">Jam Mulai</label>
-                  <input type="time" required value={scheduleForm.time} onChange={e => setScheduleForm({...scheduleForm, time: e.target.value})} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium outline-none focus:ring-2 focus:ring-bimbingin-teal" />
+                  <input type="time" required value={scheduleForm.time} onChange={e => setScheduleForm({...scheduleForm, time: e.target.value})} className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none" />
                 </div>
                 <div>
                   <label className="text-[10px] font-extrabold text-slate-500 uppercase block mb-1">Durasi</label>
-                  <select value={scheduleForm.duration} onChange={e => setScheduleForm({...scheduleForm, duration: e.target.value})} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium outline-none focus:ring-2 focus:ring-bimbingin-teal">
+                  <select value={scheduleForm.duration} onChange={e => setScheduleForm({...scheduleForm, duration: e.target.value})} className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none">
                     <option value={30}>30 Menit</option>
                     <option value={60}>60 Menit (1 Jam)</option>
-                    <option value={120}>120 Menit (2 Jam)</option>
                   </select>
                 </div>
               </div>
-              <button type="submit" className="w-full py-4 mt-4 bg-bimbingin-dark text-white font-extrabold rounded-xl hover:bg-bimbingin-teal transition shadow-lg">
-                Bayar & Mulai Sesi
+              <button type="submit" className="w-full py-3.5 mt-6 bg-bimbingin-dark text-white font-extrabold rounded-xl hover:bg-bimbingin-teal text-sm">
+                Bayar & Buat Sesi
               </button>
             </form>
           </div>
@@ -227,22 +283,30 @@ export const DashChat = () => {
   const [messages, setMessages] = useState([]);
   const [inputText, setInputText] = useState("");
   const [timeLeft, setTimeLeft] = useState(0);
+  const [isMobileListOpen, setIsMobileListOpen] = useState(true);
   const chatBottomRef = useRef(null);
+  const [currentUser, setCurrentUser] = useState(null);
 
   useEffect(() => {
     const fetchActiveSessions = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
+      setCurrentUser(user);
 
       const { data, error } = await supabase
         .from('transactions')
-        .select(`*, merchants (id, profiles (full_name, university))`)
+        .select(`*, merchants (id, profiles:id (full_name, university))`)
         .eq('student_id', user.id)
         .order('created_at', { ascending: false });
 
       if (!error && data && data.length > 0) {
-        setActiveSessions(data);
-        setCurrentSession(data[0]);
+        const formattedSessions = data.map(sess => ({
+           ...sess,
+           mentorProfile: Array.isArray(sess.merchants?.profiles) ? sess.merchants.profiles[0] : sess.merchants?.profiles
+        }));
+        setActiveSessions(formattedSessions);
+        setCurrentSession(formattedSessions[0]);
+        if (window.innerWidth < 768) setIsMobileListOpen(false); 
       }
     };
     fetchActiveSessions();
@@ -250,95 +314,63 @@ export const DashChat = () => {
 
   useEffect(() => {
     if (!currentSession) return;
-
     const fetchMessages = async () => {
-      const { data } = await supabase
-        .from('chats')
-        .select('*')
-        .eq('transaction_id', currentSession.id)
-        .order('created_at', { ascending: true });
+      const { data } = await supabase.from('chats').select('*').eq('transaction_id', currentSession.id).order('created_at', { ascending: true });
       setMessages(data || []);
     };
     fetchMessages();
 
-    const channel = supabase
-      .channel(`chat_${currentSession.id}`)
+    const channel = supabase.channel(`chat_${currentSession.id}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chats', filter: `transaction_id=eq.${currentSession.id}` }, (payload) => {
         setMessages(prev => [...prev, payload.new]);
-      })
-      .subscribe();
+      }).subscribe();
 
-    if (currentSession.session_status === 'ACTIVE' || currentSession.session_status === 'EXTENDED') {
-      setTimeLeft(currentSession.duration_minutes * 60);
-    }
-
+    if (currentSession.session_status === 'ACTIVE' || currentSession.session_status === 'EXTENDED') setTimeLeft(currentSession.duration_minutes * 60);
     return () => { supabase.removeChannel(channel); };
   }, [currentSession]);
 
   useEffect(() => {
     if (currentSession?.session_status !== 'ACTIVE' && currentSession?.session_status !== 'EXTENDED') return;
-
     const timer = setInterval(() => {
       setTimeLeft(prev => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          updateSessionStatus('FINISHED', true);
-          return 0;
-        }
+        if (prev <= 1) { clearInterval(timer); handleAutoFinishSession(); return 0; }
         return prev - 1;
       });
     }, 1000);
-
     return () => clearInterval(timer);
   }, [currentSession?.session_status]);
 
-  useEffect(() => {
-    chatBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
-
-  const updateSessionStatus = async (status, isAuto = false) => {
-    await supabase.from('transactions').update({ session_status: status }).eq('id', currentSession.id);
-    setCurrentSession(prev => ({ ...prev, session_status: status }));
-    if (isAuto) alert("Waktu bimbingan telah habis. Sesi otomatis berakhir.");
-  };
+  useEffect(() => { chatBottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
 
   const handleSendMessage = async (e) => {
     e.preventDefault();
-    if (!inputText.trim() || !currentSession) return;
-
-    const { data: { user } } = await supabase.auth.getUser();
+    if (!inputText.trim() || !currentSession || !currentUser) return;
     const text = inputText;
     setInputText("");
-
-    await supabase.from('chats').insert([{
-      transaction_id: currentSession.id,
-      sender_id: user.id,
-      message: text
-    }]);
+    await supabase.from('chats').insert([{ transaction_id: currentSession.id, sender_id: currentUser.id, message: text }]);
   };
 
   const handleMentorSimulatedReply = async () => {
-    await supabase.from('chats').insert([{
-      transaction_id: currentSession.id,
-      sender_id: currentSession.merchants.id,
-      message: "Baik, saya bersedia membantu!"
-    }]);
+    if (!currentSession) return;
+    await supabase.from('chats').insert([{ transaction_id: currentSession.id, sender_id: currentSession.merchant_id, message: "Baik, sesi bimbingan telah saya setujui. Mari kita mulai." }]);
   };
 
-  const handleStartSession = () => updateSessionStatus('ACTIVE');
-
-  const handleExtendSession = async () => {
-    const newDuration = (currentSession.duration_minutes || 60) + 30;
-    await supabase.from('transactions').update({ session_status: 'EXTENDED', duration_minutes: newDuration }).eq('id', currentSession.id);
-    setTimeLeft(prev => prev + (30 * 60));
-    setCurrentSession(prev => ({ ...prev, session_status: 'EXTENDED', duration_minutes: newDuration }));
-    alert("Waktu bimbingan berhasil diperpanjang 30 menit!");
+  const handleStartSession = async () => {
+    await supabase.from('transactions').update({ session_status: 'ACTIVE' }).eq('id', currentSession.id);
+    setCurrentSession(prev => ({ ...prev, session_status: 'ACTIVE' }));
   };
 
-  const handleFinishSession = () => {
-    if (window.confirm("Apakah Anda yakin ingin mengakhiri sesi bimbingan ini?")) {
-      updateSessionStatus('FINISHED');
+  const handleFinishSession = async () => {
+    if (window.confirm("Apakah Anda yakin ingin mengakhiri sesi ini?")) {
+      await supabase.from('transactions').update({ session_status: 'FINISHED' }).eq('id', currentSession.id);
+      setCurrentSession(prev => ({ ...prev, session_status: 'FINISHED' }));
     }
+  };
+
+  const handleAutoFinishSession = async () => {
+    await supabase.from('transactions').update({ session_status: 'FINISHED' }).eq('id', currentSession.id);
+    setCurrentSession(prev => ({ ...prev, session_status: 'FINISHED' }));
+    alert("Waktu bimbingan telah habis. Sesi otomatis berakhir.");
   };
 
   const formatTimer = (seconds) => {
@@ -349,32 +381,28 @@ export const DashChat = () => {
 
   if (activeSessions.length === 0) {
     return (
-      <div className="p-12 text-center bg-white rounded-3xl border border-dashed border-slate-200 max-w-xl mx-auto my-12 shadow-sm font-sans">
-        <MessageCircle size={48} className="mx-auto text-slate-300 mb-4" />
-        <h3 className="text-lg font-bold text-slate-800 mb-1">Belum Ada Sesi Aktif</h3>
-        <p className="text-xs text-slate-500">Lakukan pemesanan mentor terlebih dahulu melalui menu Cari Mentor.</p>
+      <div className="p-8 md:p-12 text-center bg-white rounded-3xl border border-dashed border-slate-200 w-full max-w-xl mx-auto my-12 shadow-sm font-sans mx-4">
+        <MessageCircle size={40} className="mx-auto text-slate-300 mb-4" />
+        <h3 className="text-base md:text-lg font-bold text-slate-800 mb-1">Belum Ada Sesi Aktif</h3>
+        <p className="text-xs text-slate-500">Lakukan pemesanan terlebih dahulu melalui menu Cari Mentor.</p>
       </div>
     );
   }
 
   return (
-    <div className="p-4 md:p-8 h-[calc(100vh-100px)] flex flex-col md:flex-row gap-6 max-w-6xl mx-auto font-sans">
-      <div className="w-full md:w-80 bg-white border border-slate-200 rounded-3xl p-4 flex flex-col shadow-sm shrink-0">
-        <h3 className="font-extrabold text-sm text-slate-800 uppercase tracking-wider mb-4 px-2">Daftar Sesi Aktif</h3>
-        <div className="space-y-2 overflow-y-auto flex-1">
+    <div className="p-2 md:p-6 lg:p-8 h-[calc(100vh-80px)] md:h-[calc(100vh-100px)] flex flex-col md:flex-row gap-4 lg:gap-6 w-full max-w-7xl mx-auto font-sans pb-20 md:pb-6">
+      <div className={`w-full md:w-72 lg:w-80 bg-white border border-slate-200 rounded-3xl p-4 flex flex-col shadow-sm shrink-0 transition-all ${!isMobileListOpen && 'hidden md:flex'}`}>
+        <h3 className="font-extrabold text-sm text-slate-800 uppercase tracking-wider mb-4 px-2">Sesi Bimbingan</h3>
+        <div className="space-y-2 overflow-y-auto flex-1 pr-1">
           {activeSessions.map(sess => (
-            <button 
-              key={sess.id}
-              onClick={() => setCurrentSession(sess)}
-              className={`w-full text-left p-4 rounded-2xl transition flex items-center gap-3 ${currentSession?.id === sess.id ? 'bg-bimbingin-dark text-white shadow-md' : 'bg-slate-50 hover:bg-slate-100 text-slate-800'}`}
-            >
+            <button key={sess.id} onClick={() => { setCurrentSession(sess); setIsMobileListOpen(false); }} className={`w-full text-left p-3 rounded-2xl transition flex items-center gap-3 border ${currentSession?.id === sess.id ? 'bg-bimbingin-dark text-white shadow-md' : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-transparent'}`}>
               <div className={`w-10 h-10 rounded-xl font-extrabold flex items-center justify-center uppercase shrink-0 ${currentSession?.id === sess.id ? 'bg-bimbingin-mustard text-bimbingin-dark' : 'bg-bimbingin-teal text-white'}`}>
-                {sess.merchants?.profiles?.full_name?.charAt(0) || 'M'}
+                {sess.mentorProfile?.full_name?.charAt(0) || 'M'}
               </div>
               <div className="overflow-hidden">
-                <h4 className="font-extrabold text-sm truncate">{sess.merchants?.profiles?.full_name}</h4>
-                <p className={`text-[10px] font-semibold truncate ${currentSession?.id === sess.id ? 'text-slate-300' : 'text-slate-500'}`}>
-                  📅 {sess.schedule_date || 'Terjadwal'} ({sess.schedule_time || '00:00'})
+                <h4 className="font-extrabold text-xs truncate">{sess.mentorProfile?.full_name || 'Mentor'}</h4>
+                <p className={`text-[9px] font-semibold truncate mt-0.5 ${currentSession?.id === sess.id ? 'text-slate-300' : 'text-slate-500'}`}>
+                  📅 {sess.schedule_date} • {sess.schedule_time}
                 </p>
               </div>
             </button>
@@ -383,60 +411,45 @@ export const DashChat = () => {
       </div>
 
       {currentSession && (
-        <div className="flex-1 bg-white border border-slate-200 rounded-3xl shadow-sm flex flex-col overflow-hidden relative">
-          <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4">
+        <div className={`flex-1 bg-white border border-slate-200 rounded-3xl shadow-sm flex flex-col overflow-hidden relative ${isMobileListOpen && 'hidden md:flex'}`}>
+          <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-bimbingin-dark text-bimbingin-mustard rounded-xl flex items-center justify-center font-extrabold uppercase">
-                {currentSession.merchants?.profiles?.full_name?.charAt(0)}
+              <button onClick={() => setIsMobileListOpen(true)} className="md:hidden p-2 -ml-2 text-slate-500"><ArrowLeft size={18}/></button>
+              <div className="w-10 h-10 bg-bimbingin-dark text-bimbingin-mustard rounded-xl flex items-center justify-center font-extrabold uppercase shrink-0">
+                {currentSession.mentorProfile?.full_name?.charAt(0) || 'M'}
               </div>
               <div>
-                <h4 className="font-extrabold text-sm text-slate-900">{currentSession.merchants?.profiles?.full_name}</h4>
-                <span className="text-[10px] font-bold text-bimbingin-teal uppercase tracking-widest">
-                  Status: {currentSession.session_status}
-                </span>
+                <h4 className="font-extrabold text-sm text-slate-900 truncate">{currentSession.mentorProfile?.full_name}</h4>
+                <span className="text-[9px] font-bold text-bimbingin-teal uppercase tracking-widest block">Status: {currentSession.session_status}</span>
               </div>
             </div>
-
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
               {(currentSession.session_status === 'ACTIVE' || currentSession.session_status === 'EXTENDED') && (
-                <div className="px-4 py-2 bg-red-50 text-red-600 rounded-xl font-extrabold text-xs flex items-center gap-2 border border-red-100 shadow-inner">
-                  <Clock size={14} className="animate-spin" /> Sisa Waktu: {formatTimer(timeLeft)}
+                <div className="px-3 py-1.5 bg-red-50 text-red-600 rounded-lg font-extrabold text-xs flex items-center gap-1.5 border border-red-100">
+                  <Clock size={12} className="animate-spin" /> {formatTimer(timeLeft)}
                 </div>
               )}
-
               {currentSession.session_status === 'WAITING' && (
                 <div className="flex gap-2">
-                  <button onClick={handleMentorSimulatedReply} className="px-3 py-1.5 bg-blue-100 text-blue-700 text-xs font-bold rounded-lg hover:bg-blue-200">
-                    [Simulasi] Mentor Membalas
-                  </button>
-                  <button onClick={handleStartSession} className="px-4 py-1.5 bg-green-500 text-white text-xs font-extrabold rounded-lg hover:bg-green-600 shadow-sm flex items-center gap-1">
-                    <Play size={12} /> Mulai Sesi
-                  </button>
+                  <button onClick={handleMentorSimulatedReply} className="px-3 py-1.5 bg-slate-200 text-slate-600 text-[10px] font-bold rounded-lg hover:bg-slate-300">[Simulasi Balas]</button>
+                  <button onClick={handleStartSession} className="px-4 py-1.5 bg-green-500 text-white text-[10px] font-extrabold rounded-lg hover:bg-green-600 shadow-sm flex items-center gap-1"><Play size={12} /> Mulai</button>
                 </div>
               )}
-
               {(currentSession.session_status === 'ACTIVE' || currentSession.session_status === 'EXTENDED') && (
-                <div className="flex gap-2">
-                  <button onClick={handleExtendSession} className="px-3 py-1.5 bg-bimbingin-mustard text-bimbingin-dark text-xs font-extrabold rounded-lg hover:bg-yellow-500 shadow-sm">
-                    Perpanjang (+30m)
-                  </button>
-                  <button onClick={handleFinishSession} className="px-3 py-1.5 bg-red-500 text-white text-xs font-extrabold rounded-lg hover:bg-red-600 shadow-sm flex items-center gap-1">
-                    <Square size={12} /> Akhiri Sesi
-                  </button>
-                </div>
+                <button onClick={handleFinishSession} className="px-3 py-1.5 bg-red-500 text-white text-[10px] font-extrabold rounded-lg hover:bg-red-600 shadow-sm flex items-center gap-1"><Square size={12} /> Akhiri</button>
               )}
             </div>
           </div>
 
-          <div className="flex-1 p-6 overflow-y-auto space-y-4 bg-slate-50/50">
+          <div className="flex-1 p-4 overflow-y-auto space-y-4 bg-slate-50/50">
             {messages.map((msg, index) => {
-              const isMe = msg.sender_id !== currentSession.merchants.id;
+              const isMe = currentUser && msg.sender_id === currentUser.id;
               return (
                 <div key={index} className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
-                  <div className={`max-w-[75%] px-5 py-3.5 rounded-2xl text-sm font-medium shadow-sm ${isMe ? 'bg-bimbingin-dark text-white rounded-br-none' : 'bg-white text-slate-800 border border-slate-200 rounded-bl-none'}`}>
+                  <div className={`max-w-[85%] px-4 py-3 rounded-2xl text-xs font-medium shadow-sm ${isMe ? 'bg-bimbingin-dark text-white rounded-br-none' : 'bg-white text-slate-800 border border-slate-200 rounded-bl-none'}`}>
                     {msg.message}
                   </div>
-                  <span className="text-[10px] text-slate-400 mt-1 font-semibold px-1">
+                  <span className="text-[9px] text-slate-400 mt-1 font-semibold px-1">
                     {new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </span>
                 </div>
@@ -445,18 +458,13 @@ export const DashChat = () => {
             <div ref={chatBottomRef} />
           </div>
 
-          <form onSubmit={handleSendMessage} className="p-4 bg-white border-t border-slate-200 flex gap-3 items-center">
+          <form onSubmit={handleSendMessage} className="p-3 bg-white border-t border-slate-200 flex gap-2 items-center">
             <input 
-              type="text" 
-              value={inputText}
-              onChange={e => setInputText(e.target.value)}
-              disabled={currentSession.session_status === 'FINISHED'}
-              placeholder={currentSession.session_status === 'FINISHED' ? "Sesi bimbingan telah berakhir." : "Ketik pesan bimbingan..."}
-              className="flex-1 px-5 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm outline-none focus:ring-2 focus:ring-bimbingin-teal disabled:opacity-50"
+              type="text" value={inputText} onChange={e => setInputText(e.target.value)} disabled={currentSession.session_status === 'FINISHED'}
+              placeholder={currentSession.session_status === 'FINISHED' ? "Sesi berakhir." : "Ketik pesan..."}
+              className="flex-1 px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs outline-none focus:ring-2 focus:ring-bimbingin-teal disabled:opacity-50"
             />
-            <button type="submit" disabled={currentSession.session_status === 'FINISHED'} className="p-3.5 bg-bimbingin-dark text-white rounded-2xl hover:bg-bimbingin-teal transition shadow-md disabled:opacity-50">
-              <Send size={18} />
-            </button>
+            <button type="submit" disabled={currentSession.session_status === 'FINISHED'} className="p-3 bg-bimbingin-dark text-white rounded-2xl hover:bg-bimbingin-teal shadow-md disabled:opacity-50 shrink-0"><Send size={16} /></button>
           </form>
         </div>
       )}
@@ -475,36 +483,40 @@ export const DashHistory = () => {
     const fetchHistory = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      const { data } = await supabase.from('transactions').select('*, merchants(profiles(full_name))').eq('student_id', user.id).order('created_at', { ascending: false });
-      setHistory(data || []);
+      const { data } = await supabase.from('transactions').select(`*, merchants(profiles:id(full_name))`).eq('student_id', user.id).order('created_at', { ascending: false });
+      const formattedHistory = data?.map(h => ({
+         ...h, 
+         mentorName: Array.isArray(h.merchants?.profiles) ? h.merchants.profiles[0]?.full_name : h.merchants?.profiles?.full_name
+      })) || [];
+      setHistory(formattedHistory);
       setIsLoading(false);
     };
     fetchHistory();
   }, []);
 
   return (
-    <div className="p-6 md:p-8 w-full max-w-5xl mx-auto font-sans">
-      <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900 mb-8 tracking-tight">Riwayat Pemesanan</h2>
+    <div className="p-4 md:p-8 w-full max-w-5xl mx-auto font-sans pb-24">
+      <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900 mb-6 tracking-tight">Riwayat Bimbingan</h2>
       {isLoading ? (
-        <div className="text-center py-10 text-sm font-bold text-bimbingin-teal animate-pulse">Menyinkronkan data transaksi...</div>
+        <div className="text-center py-10 text-sm font-bold text-bimbingin-teal animate-pulse">Menyinkronkan...</div>
       ) : history.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-24 bg-white border border-slate-200 rounded-3xl shadow-sm">
+        <div className="flex flex-col items-center justify-center py-20 bg-white border border-slate-200 rounded-3xl shadow-sm">
           <Clock size={40} className="mb-4 text-slate-300" />
-          <p className="text-sm md:text-base font-bold text-slate-500">Belum ada riwayat transaksi</p>
+          <p className="text-xs font-bold text-slate-500">Belum ada riwayat transaksi</p>
         </div>
       ) : (
-        <div className="space-y-4 max-w-3xl">
+        <div className="space-y-4 max-w-3xl overflow-y-auto pr-2">
           {history.map(item => (
-            <div key={item.id} className="p-6 bg-white border border-slate-200 rounded-3xl shadow-sm flex flex-col gap-3">
-              <div className="flex justify-between items-center border-b border-slate-100 pb-4">
-                <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">{new Date(item.created_at).toLocaleDateString('id-ID')}</span>
-                <span className={`text-[10px] font-extrabold px-3 py-1.5 rounded-full uppercase ${item.session_status === 'FINISHED' ? 'bg-slate-100 text-slate-600' : 'bg-blue-50 text-blue-600'}`}>
+            <div key={item.id} className="p-5 bg-white border border-slate-200 rounded-3xl shadow-sm flex flex-col gap-3">
+              <div className="flex justify-between items-center border-b border-slate-100 pb-3">
+                <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-widest">{new Date(item.created_at).toLocaleDateString('id-ID')}</span>
+                <span className={`text-[9px] font-extrabold px-3 py-1 rounded-full uppercase ${item.session_status === 'FINISHED' ? 'bg-slate-100 text-slate-600' : 'bg-blue-50 text-blue-600'}`}>
                   {item.session_status || 'AKTIF'}
                 </span>
               </div>
-              <h4 className="font-extrabold text-lg text-slate-900">Sesi Bimbingan Akademik</h4>
-              <p className="text-sm font-bold text-bimbingin-teal">Mentor: {item.merchants?.profiles?.full_name}</p>
-              <p className="text-base font-extrabold text-slate-900">Rp {parseInt(item.amount).toLocaleString('id-ID')}</p>
+              <h4 className="font-extrabold text-base text-slate-900 leading-tight">Sesi Bimbingan Akademik</h4>
+              <p className="text-xs font-bold text-bimbingin-teal">Mentor: {item.mentorName || 'Tidak diketahui'}</p>
+              <p className="text-sm font-extrabold text-slate-900">Rp {parseInt(item.amount).toLocaleString('id-ID')}</p>
             </div>
           ))}
         </div>
@@ -514,231 +526,309 @@ export const DashHistory = () => {
 };
 
 // ==========================================
-// 5. DASHBOARD PROFILE
+// 5. DASHBOARD PROFILE (Update Komprehensif)
 // ==========================================
 export const DashProfile = () => {
   const navigate = useNavigate();
   const [profile, setProfile] = useState(null);
   const [merchantData, setMerchantData] = useState(null); 
   const [view, setView] = useState('menu');
-  const [editForm, setEditForm] = useState({});
-  const [mentorForm, setMentorForm] = useState({ specialization: '', bio: '', hourly_rate: '' });
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const [fetchError, setFetchError] = useState(null);
+
+  // State Form Edit Profil Komprehensif
+  const [editForm, setEditForm] = useState({
+    full_name: '', phone: '', birth_date: '', address: '', 
+    gender: 'Laki-laki', university: '', fakultas: '', major: '', semester: '1'
+  });
+  
+  // State Form Mentor Komprehensif
+  const [mentorForm, setMentorForm] = useState({ 
+    full_name_with_title: '', specialization: '', bio: '', hourly_rate: '' 
+  });
   const [files, setFiles] = useState({ ktp: null, cert: null });
-  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    let isMounted = true;
     const fetchData = async () => {
-      try {
-        const { data: { user }, error: authError } = await supabase.auth.getUser();
-        if (authError || !user) {
-           if(isMounted) setIsLoading(false);
-           return;
-        }
-
-        const { data: pData, error: pError } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', user.id)
-          .maybeSingle();
-
-        if (pError) throw pError;
-        
-        if (isMounted) {
-          setProfile(pData);
-          setEditForm(pData);
-        }
-
-        const { data: mData } = await supabase.from('merchants').select('*').eq('id', user.id).maybeSingle();
-        if (isMounted) setMerchantData(mData);
-
-      } catch (err) {
-        if (isMounted) setFetchError("Gagal mengambil profil.");
-      } finally {
-        if (isMounted) setIsLoading(false);
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data: pData } = await supabase.from('profiles').select('*').eq('id', user.id).single();
+      if (pData) { 
+        setProfile({ ...pData, email: user.email }); 
+        setEditForm({ 
+          full_name: pData.full_name || '', phone: pData.phone || '', birth_date: pData.birth_date || '', 
+          address: pData.address || '', gender: pData.gender || 'Laki-laki', university: pData.university || '', 
+          fakultas: pData.fakultas || '', major: pData.major || '', semester: pData.semester || '1'
+        }); 
       }
+      const { data: mData } = await supabase.from('merchants').select('*').eq('id', user.id).maybeSingle();
+      if (mData) {
+        setMerchantData(mData);
+        setMentorForm({
+          full_name_with_title: mData.full_name_with_title || '', specialization: mData.specialization || '', 
+          bio: mData.bio || '', hourly_rate: mData.hourly_rate || ''
+        });
+      }
+      setIsLoading(false);
     };
     fetchData();
-    return () => { isMounted = false; };
   }, []);
 
-  const handleUploadPhoto = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    setIsUploadingPhoto(true);
+  const uploadFile = async (file, pathFolder) => {
+    if (!file || !profile?.id) return null; 
     const fileExt = file.name.split('.').pop();
     const fileName = `${profile.id}_${Math.random()}.${fileExt}`;
-
-    const { error: uploadError } = await supabase.storage.from('avatars').upload(fileName, file);
+    const filePath = `${pathFolder}/${fileName}`;
+    
+    const { error: uploadError } = await supabase.storage.from('bimbingin_assets').upload(filePath, file);
     if (uploadError) {
-      alert("Gagal unggah foto: " + uploadError.message);
-    } else {
-      const { data: { publicUrl } } = supabase.storage.from('avatars').getPublicUrl(fileName);
-      await supabase.from('profiles').update({ avatar_url: publicUrl }).eq('id', profile.id);
-      setProfile({ ...profile, avatar_url: publicUrl });
-      alert("Foto profil diperbarui!");
+        console.error("Gagal unggah:", uploadError);
+        return null;
     }
-    setIsUploadingPhoto(false);
+    const { data: { publicUrl } } = supabase.storage.from('bimbingin_assets').getPublicUrl(filePath);
+    return publicUrl;
   };
 
   const handleUpdateProfile = async (e) => {
     e.preventDefault();
+    if(!profile?.id) return; 
     setIsSubmitting(true);
     const { error } = await supabase.from('profiles').update({
-      full_name: editForm.full_name,
-      university: editForm.university,
-      fakultas: editForm.fakultas,
-      prodi: editForm.prodi
+      full_name: editForm.full_name, phone: editForm.phone, birth_date: editForm.birth_date,
+      address: editForm.address, gender: editForm.gender, university: editForm.university,
+      fakultas: editForm.fakultas, major: editForm.major, semester: parseInt(editForm.semester)
     }).eq('id', profile.id);
-
-    if (error) alert("Gagal update: " + error.message);
-    else {
-      setProfile(editForm);
-      setView('menu');
-      alert("Profil berhasil diperbarui!");
-    }
-    setIsSubmitting(false);
-  };
-
-  const handleRegisterMentor = async (e) => {
-    e.preventDefault();
-    setIsSubmitting(true);
     
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      const { error } = await supabase.from('merchants').insert([{
-        id: user.id,
-        specialization: mentorForm.specialization,
-        bio: mentorForm.bio,
-        hourly_rate: parseInt(mentorForm.hourly_rate),
-        is_verified: false,
-        is_open: false
-      }]);
-
-      if (error) throw error;
-      alert("Pengajuan mentor berhasil dikirim! Mohon tunggu verifikasi admin.");
+    if (!error) {
+      setProfile({...profile, ...editForm});
       setView('menu');
-      window.location.reload();
-    } catch (err) {
-      alert("Gagal daftar: " + err.message);
+      alert("Data profil berhasil diperbarui.");
+    } else {
+        alert("Gagal update: " + error.message);
     }
     setIsSubmitting(false);
   };
+
+  const handlePhotoUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file || !profile?.id) return;
+    if (file.size > 2000000) return alert("Maksimal ukuran foto adalah 2MB!");
+    setIsSubmitting(true);
+    const photoUrl = await uploadFile(file, 'avatars');
+    
+    if (photoUrl) {
+      const { error } = await supabase.from('profiles').update({ avatar_url: photoUrl }).eq('id', profile.id);
+      if (!error) setProfile(prev => ({...prev, avatar_url: photoUrl}));
+    }
+    setIsSubmitting(false);
+  };
+
+  const handleRemovePhoto = async () => {
+    if (!profile?.id) return;
+    if (window.confirm("Hapus foto profil?")) {
+        const { error } = await supabase.from('profiles').update({ avatar_url: null }).eq('id', profile.id);
+        if (!error) setProfile(prev => ({...prev, avatar_url: null}));
+    }
+  }
 
   const handleToggleLapak = async () => {
+    if(!profile?.id || !merchantData) return;
     const newState = !merchantData.is_open;
-    const { error } = await supabase.from('merchants').update({ is_open: newState }).eq('id', merchantData.id);
-    if (!error) setMerchantData({ ...merchantData, is_open: newState });
+    const { error } = await supabase.from('merchants').update({ is_open: newState }).eq('id', profile.id);
+    if (!error) setMerchantData({...merchantData, is_open: newState});
+  };
+
+  const handleSubmitMentor = async (e) => {
+    e.preventDefault();
+    if (!merchantData && (!files.ktp || !files.cert)) {
+        return alert("Mohon unggah file KTP dan Sertifikat/Transkrip untuk pengajuan pertama.");
+    }
+
+    setIsSubmitting(true);
+    let ktpUrl = merchantData?.ktp_url;
+    let certUrl = merchantData?.certificate_url;
+
+    if (files.ktp) ktpUrl = await uploadFile(files.ktp, 'ktp');
+    if (files.cert) certUrl = await uploadFile(files.cert, 'certificates');
+
+    const payload = {
+      id: profile.id, 
+      full_name_with_title: mentorForm.full_name_with_title,
+      specialization: mentorForm.specialization, 
+      bio: mentorForm.bio, 
+      hourly_rate: parseInt(mentorForm.hourly_rate), 
+      is_open: true,
+      schedule_days: 'Senin-Jumat',
+      schedule_hours: '09:00-17:00'
+    };
+
+    if (ktpUrl) payload.ktp_url = ktpUrl;
+    if (certUrl) payload.certificate_url = certUrl;
+    
+    if (merchantData?.is_verified !== true) {
+        payload.is_verified = false;
+    }
+
+    const { error } = await supabase.from('merchants').upsert(payload);
+    
+    if (!error) {
+      setMerchantData({ ...merchantData, ...payload });
+      setView('menu');
+      alert("Pengajuan mentor berhasil diperbarui!");
+    } else {
+        alert("Gagal mengirim pengajuan: " + error.message);
+    }
+    setIsSubmitting(false);
   };
 
   const handleLogout = async () => {
-    await supabase.auth.signOut();
-    navigate('/login');
+    if (window.confirm("Yakin ingin keluar?")) {
+      await supabase.auth.signOut();
+      navigate('/login');
+    }
   };
 
-  if (isLoading) return <div className="p-10 text-center font-bold text-bimbingin-teal animate-pulse">Memuat Profil...</div>;
-  if (fetchError) return <div className="p-10 text-center font-bold text-red-500">{fetchError}</div>;
+  if (isLoading) return <div className="p-10 text-center font-bold text-bimbingin-teal animate-pulse">Memuat...</div>;
 
   if (view === 'edit_profile') return (
-    <div className="p-6 md:p-8 w-full max-w-3xl mx-auto font-sans">
-      <button onClick={() => setView('menu')} className="flex items-center gap-2 text-sm font-extrabold text-slate-500 mb-6"><ArrowLeft size={18} /> Kembali</button>
-      <h2 className="text-2xl font-extrabold text-slate-900 mb-6">Ubah Data Pribadi</h2>
+    <div className="p-4 md:p-8 w-full max-w-3xl mx-auto font-sans pb-24">
+      <button onClick={() => setView('menu')} className="flex items-center gap-2 text-xs md:text-sm font-extrabold text-slate-500 mb-6 hover:text-slate-800"><ArrowLeft size={16} /> Kembali</button>
+      <h2 className="text-xl md:text-2xl font-extrabold text-slate-900 mb-6">Ubah Profil Lengkap</h2>
       
-      <div className="flex items-center gap-5 mb-8 p-6 bg-white border border-slate-200 rounded-2xl shadow-sm">
+      <div className="flex flex-col sm:flex-row items-center gap-5 mb-8 p-6 bg-white border border-slate-200 rounded-2xl shadow-sm">
         <div className="w-20 h-20 bg-bimbingin-dark text-bimbingin-mustard rounded-full flex items-center justify-center text-2xl uppercase font-extrabold relative overflow-hidden shrink-0">
-          {profile?.avatar_url ? <img src={profile.avatar_url} className="w-full h-full object-cover" /> : profile?.full_name?.charAt(0)}
-          <label className="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 hover:opacity-100 transition cursor-pointer">
-            <Camera size={20} className="text-white" />
-            <input type="file" accept="image/*" className="hidden" onChange={handleUploadPhoto} disabled={isUploadingPhoto} />
-          </label>
+          {profile?.avatar_url ? <img src={profile.avatar_url} className="w-full h-full object-cover" /> : profile?.full_name?.charAt(0) || 'U'}
         </div>
-        <div>
-          <h4 className="font-extrabold text-slate-900">{profile?.full_name}</h4>
-          <p className="text-xs text-slate-500 mb-3">Ukuran maksimal 2MB (JPG, PNG)</p>
-          <label className="px-4 py-2 bg-bimbingin-teal text-white rounded-lg text-xs font-bold cursor-pointer hover:bg-bimbingin-dark transition">
-            Ganti Foto
-            <input type="file" accept="image/*" className="hidden" onChange={handleUploadPhoto} disabled={isUploadingPhoto} />
-          </label>
+        <div className="flex flex-col gap-2">
+            <label className="px-4 py-2 bg-bimbingin-teal text-white text-center rounded-lg text-xs font-bold cursor-pointer hover:bg-bimbingin-dark transition">
+            {isSubmitting ? 'Mengunggah...' : 'Ganti Foto Profil (Max 2MB)'}
+            <input type="file" accept="image/*" disabled={isSubmitting} onChange={handlePhotoUpload} className="hidden" />
+            </label>
+            {profile?.avatar_url && (
+                <button type="button" onClick={handleRemovePhoto} className="px-4 py-2 bg-red-50 text-red-600 text-center rounded-lg text-xs font-bold hover:bg-red-100 transition">Hapus Foto</button>
+            )}
         </div>
       </div>
 
       <form onSubmit={handleUpdateProfile} className="space-y-4">
-        <div><label className="text-[10px] font-extrabold uppercase text-slate-400 block mb-1">Nama Lengkap</label><input type="text" required value={editForm?.full_name || ''} onChange={e => setEditForm({...editForm, full_name: e.target.value})} className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-medium outline-none focus:ring-2 focus:ring-bimbingin-teal" /></div>
-        <div><label className="text-[10px] font-extrabold uppercase text-slate-400 block mb-1">Universitas</label><input type="text" required value={editForm?.university || ''} onChange={e => setEditForm({...editForm, university: e.target.value})} className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-medium outline-none focus:ring-2 focus:ring-bimbingin-teal" /></div>
-        <div className="grid grid-cols-2 gap-4">
-          <div><label className="text-[10px] font-extrabold uppercase text-slate-400 block mb-1">Fakultas</label><input type="text" required value={editForm?.fakultas || ''} onChange={e => setEditForm({...editForm, fakultas: e.target.value})} className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-medium outline-none focus:ring-2 focus:ring-bimbingin-teal" /></div>
-          <div><label className="text-[10px] font-extrabold uppercase text-slate-400 block mb-1">Prodi</label><input type="text" required value={editForm?.prodi || ''} onChange={e => setEditForm({...editForm, prodi: e.target.value})} className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-medium outline-none focus:ring-2 focus:ring-bimbingin-teal" /></div>
+        <div><label className="text-[10px] font-extrabold uppercase text-slate-400 block mb-1">Email (Hanya Baca)</label><input type="email" disabled value={profile?.email || ''} className="w-full px-4 py-3 bg-slate-100 border border-slate-200 rounded-xl text-sm font-bold text-slate-500 outline-none" /></div>
+        <div><label className="text-[10px] font-extrabold uppercase text-slate-400 block mb-1">Nama Lengkap</label><input type="text" required value={editForm.full_name} onChange={e => setEditForm({...editForm, full_name: e.target.value})} className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-bimbingin-teal" /></div>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div><label className="text-[10px] font-extrabold uppercase text-slate-400 block mb-1">Nomor Telepon</label><input type="tel" value={editForm.phone} onChange={e => setEditForm({...editForm, phone: e.target.value})} className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-bimbingin-teal" /></div>
+            <div><label className="text-[10px] font-extrabold uppercase text-slate-400 block mb-1">Tanggal Lahir</label><input type="date" value={editForm.birth_date} onChange={e => setEditForm({...editForm, birth_date: e.target.value})} className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-bimbingin-teal" /></div>
         </div>
-        <button type="submit" disabled={isSubmitting} className="w-full py-4 mt-4 bg-bimbingin-dark text-white font-extrabold rounded-xl hover:bg-bimbingin-teal transition shadow-lg">Simpan Perubahan</button>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label className="text-[10px] font-extrabold uppercase text-slate-400 block mb-1">Jenis Kelamin</label>
+                <select value={editForm.gender} onChange={e => setEditForm({...editForm, gender: e.target.value})} className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-bimbingin-teal">
+                    <option value="Laki-laki">Laki-laki</option><option value="Perempuan">Perempuan</option>
+                </select>
+            </div>
+            <div><label className="text-[10px] font-extrabold uppercase text-slate-400 block mb-1">Alamat Domisili</label><input type="text" value={editForm.address} onChange={e => setEditForm({...editForm, address: e.target.value})} className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-bimbingin-teal" /></div>
+        </div>
+
+        <hr className="my-6 border-slate-200"/>
+        <h3 className="text-sm font-extrabold text-slate-800 mb-2">Informasi Akademik</h3>
+        
+        <div><label className="text-[10px] font-extrabold uppercase text-slate-400 block mb-1">Universitas</label><input type="text" required value={editForm.university} onChange={e => setEditForm({...editForm, university: e.target.value})} className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-bimbingin-teal" /></div>
+        
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div><label className="text-[10px] font-extrabold uppercase text-slate-400 block mb-1">Fakultas</label><input type="text" value={editForm.fakultas} onChange={e => setEditForm({...editForm, fakultas: e.target.value})} className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-bimbingin-teal" /></div>
+            <div><label className="text-[10px] font-extrabold uppercase text-slate-400 block mb-1">Program Studi</label><input type="text" value={editForm.major} onChange={e => setEditForm({...editForm, major: e.target.value})} className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-bimbingin-teal" /></div>
+            <div><label className="text-[10px] font-extrabold uppercase text-slate-400 block mb-1">Semester</label><input type="number" min="1" max="14" value={editForm.semester} onChange={e => setEditForm({...editForm, semester: e.target.value})} className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-bimbingin-teal" /></div>
+        </div>
+
+        <button type="submit" disabled={isSubmitting} className="w-full py-4 mt-8 bg-bimbingin-dark text-white font-extrabold rounded-xl hover:bg-bimbingin-teal transition shadow-lg text-sm md:text-base">
+            {isSubmitting ? 'Menyimpan...' : 'Simpan Perubahan Lengkap'}
+        </button>
       </form>
     </div>
   );
 
   if (view === 'register_mentor') return (
-    <div className="p-6 md:p-8 w-full max-w-3xl mx-auto font-sans">
-      <button onClick={() => setView('menu')} className="flex items-center gap-2 text-sm font-extrabold text-slate-500 mb-6"><ArrowLeft size={16} /> Kembali</button>
-      <h2 className="text-2xl font-extrabold text-slate-900 mb-2">Registrasi Mentor</h2>
-      <p className="text-sm text-slate-500 mb-8">Lengkapi data berikut untuk bergabung sebagai mentor.</p>
-      <form onSubmit={handleRegisterMentor} className="space-y-4">
-        <div><label className="text-[10px] font-extrabold uppercase text-slate-400 block mb-1">Spesialisasi</label><input type="text" required value={mentorForm.specialization} onChange={e => setMentorForm({...mentorForm, specialization: e.target.value})} className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-medium outline-none focus:ring-2 focus:ring-bimbingin-teal" /></div>
-        <div><label className="text-[10px] font-extrabold uppercase text-slate-400 block mb-1">Bio</label><textarea required rows="3" value={mentorForm.bio} onChange={e => setMentorForm({...mentorForm, bio: e.target.value})} className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-medium outline-none focus:ring-2 focus:ring-bimbingin-teal" /></div>
-        <div><label className="text-[10px] font-extrabold uppercase text-slate-400 block mb-1">Tarif / Jam (Rp)</label><input type="number" required value={mentorForm.hourly_rate} onChange={e => setMentorForm({...mentorForm, hourly_rate: e.target.value})} className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-medium outline-none focus:ring-2 focus:ring-bimbingin-teal" /></div>
+    <div className="p-4 md:p-8 w-full max-w-2xl mx-auto font-sans pb-24">
+      <button onClick={() => setView('menu')} className="flex items-center gap-2 text-xs md:text-sm font-extrabold text-slate-500 mb-6 hover:text-slate-800"><ArrowLeft size={16} /> Kembali</button>
+      <h2 className="text-xl md:text-2xl font-extrabold text-slate-900 mb-2">{merchantData ? 'Perbarui Data Mentor' : 'Daftar Menjadi Mentor'}</h2>
+      <p className="text-xs text-slate-500 mb-6">Lengkapi data profesional Anda untuk ditinjau oleh Admin.</p>
+      
+      <form onSubmit={handleSubmitMentor} className="space-y-4">
+        <div><label className="text-[10px] font-extrabold uppercase text-slate-400 block mb-1">Nama Lengkap & Gelar (Publik)</label><input type="text" required placeholder="Contoh: Budi Santoso, S.Kom., M.T." value={mentorForm.full_name_with_title} onChange={e => setMentorForm({...mentorForm, full_name_with_title: e.target.value})} className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-bimbingin-teal" /></div>
+        <div><label className="text-[10px] font-extrabold uppercase text-slate-400 block mb-1">Spesialisasi (Pisahkan dg koma)</label><input type="text" required placeholder="Data Science, Machine Learning, Python" value={mentorForm.specialization} onChange={e => setMentorForm({...mentorForm, specialization: e.target.value})} className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-bimbingin-teal" /></div>
+        <div><label className="text-[10px] font-extrabold uppercase text-slate-400 block mb-1">Bio Pendek / Pengalaman</label><textarea required rows="3" placeholder="Ceritakan pengalaman bimbingan/akademis Anda..." value={mentorForm.bio} onChange={e => setMentorForm({...mentorForm, bio: e.target.value})} className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-bimbingin-teal" /></div>
+        <div><label className="text-[10px] font-extrabold uppercase text-slate-400 block mb-1">Tarif Bimbingan / Jam (Rp)</label><input type="number" required placeholder="Contoh: 50000" value={mentorForm.hourly_rate} onChange={e => setMentorForm({...mentorForm, hourly_rate: e.target.value})} className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-bimbingin-teal" /></div>
+        
+        <hr className="my-6 border-slate-200"/>
+        <h3 className="text-sm font-extrabold text-slate-800 mb-2">Berkas Verifikasi (PDF/JPG)</h3>
+        
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl">
-            <label className="text-[10px] font-extrabold uppercase text-slate-400 block mb-1">Upload KTP</label>
-            <input type="file" required accept=".pdf,.jpg,.png" onChange={e => setFiles({...files, ktp: e.target.files[0]})} className="w-full text-xs" />
-          </div>
-          <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl">
-            <label className="text-[10px] font-extrabold uppercase text-slate-400 block mb-1">Upload Transkrip</label>
-            <input type="file" required accept=".pdf,.jpg,.png" onChange={e => setFiles({...files, cert: e.target.files[0]})} className="w-full text-xs" />
-          </div>
+            <div className="p-4 border border-slate-200 rounded-xl bg-slate-50">
+                <label className="text-[10px] font-extrabold uppercase text-slate-500 block mb-2 flex justify-between">Scan KTP {merchantData?.ktp_url && <span className="text-green-600">✓ Sudah Ada</span>}</label>
+                <input type="file" accept=".pdf,.jpg,.png" onChange={e => setFiles({...files, ktp: e.target.files[0]})} className="w-full text-xs" />
+                {merchantData?.ktp_url && <p className="text-[10px] mt-2 text-slate-400 italic">*Unggah baru untuk mengganti</p>}
+            </div>
+            <div className="p-4 border border-slate-200 rounded-xl bg-slate-50">
+                <label className="text-[10px] font-extrabold uppercase text-slate-500 block mb-2 flex justify-between">Sertifikat / Transkrip {merchantData?.certificate_url && <span className="text-green-600">✓ Sudah Ada</span>}</label>
+                <input type="file" accept=".pdf,.jpg,.png" onChange={e => setFiles({...files, cert: e.target.files[0]})} className="w-full text-xs" />
+                {merchantData?.certificate_url && <p className="text-[10px] mt-2 text-slate-400 italic">*Unggah baru untuk mengganti</p>}
+            </div>
         </div>
-        <button type="submit" disabled={isSubmitting} className="w-full py-4 mt-4 bg-bimbingin-dark text-white font-extrabold rounded-xl hover:bg-bimbingin-teal transition shadow-lg">Kirim Pengajuan</button>
+
+        <button type="submit" disabled={isSubmitting} className="w-full py-4 mt-8 bg-bimbingin-dark text-white font-extrabold rounded-xl hover:bg-bimbingin-teal transition shadow-lg text-sm md:text-base">
+            {isSubmitting ? 'Mengunggah Berkas...' : (merchantData ? 'Perbarui Data Mentor' : 'Kirim Pengajuan Mentor')}
+        </button>
       </form>
     </div>
   );
 
   return (
-    <div className="p-6 md:p-12 w-full max-w-5xl mx-auto flex flex-col lg:flex-row gap-8 font-sans">
-      <div className="flex flex-col items-center lg:w-1/3">
-        <div className="w-32 h-32 bg-bimbingin-dark text-bimbingin-mustard font-extrabold text-5xl flex items-center justify-center rounded-full mb-4 shadow-xl border-4 border-white uppercase overflow-hidden">
-          {profile?.avatar_url ? <img src={profile.avatar_url} className="w-full h-full object-cover" /> : profile?.full_name?.charAt(0)}
+    <div className="p-4 md:p-10 w-full max-w-4xl mx-auto flex flex-col md:flex-row gap-6 md:gap-10 font-sans pb-24">
+      <div className="flex flex-col items-center md:w-1/3">
+        <div className="w-24 h-24 md:w-32 md:h-32 bg-bimbingin-dark text-bimbingin-mustard font-extrabold text-4xl md:text-5xl flex items-center justify-center rounded-full mb-4 shadow-xl border-4 border-white uppercase overflow-hidden">
+          {profile?.avatar_url ? <img src={profile.avatar_url} className="w-full h-full object-cover" /> : profile?.full_name?.charAt(0) || 'U'}
         </div>
-        <h2 className="text-2xl font-extrabold text-slate-900 text-center">{profile?.full_name}</h2>
-        <p className="text-xs font-bold text-bimbingin-teal mt-1 uppercase">{profile?.university}</p>
+        <h2 className="text-xl md:text-2xl font-extrabold text-slate-900 text-center">{profile?.full_name}</h2>
+        <p className="text-[10px] md:text-xs font-bold text-bimbingin-teal mt-1 uppercase text-center">{profile?.university || 'Belum diisi'}</p>
       </div>
 
-      <div className="flex-1 space-y-4">
-        <button onClick={() => setView('edit_profile')} className="flex items-center gap-4 w-full p-6 bg-white rounded-2xl font-extrabold text-slate-700 hover:shadow-md transition border border-slate-100">
-          <User size={20} className="text-bimbingin-dark" /> Data Akademik & Pribadi
+      <div className="flex-1 space-y-3 md:space-y-4">
+        <button onClick={() => setView('edit_profile')} className="flex items-center gap-4 w-full p-4 md:p-5 bg-white rounded-2xl font-extrabold text-slate-700 hover:shadow-sm transition border border-slate-100 text-sm md:text-base">
+          <User size={18} className="text-bimbingin-dark" /> Pengaturan Profil Lengkap
         </button>
-
-        {merchantData ? (
-          <div className="p-6 bg-bimbingin-dark rounded-2xl text-white shadow-xl flex justify-between items-center">
-            <div>
-              <h4 className="font-extrabold text-lg flex items-center gap-2"><CheckCircle size={20} className="text-bimbingin-mustard"/> Mode Lapak Mentor</h4>
-              <p className="text-xs text-slate-300 mt-1">{merchantData.is_open ? "Lapak Anda sedang terbuka." : "Lapak Anda ditutup."}</p>
-            </div>
-            <button onClick={handleToggleLapak} className={`px-5 py-2.5 rounded-full text-xs font-extrabold uppercase ${merchantData.is_open ? 'bg-red-500' : 'bg-green-500'}`}>
-              {merchantData.is_open ? "Tutup Lapak" : "Buka Lapak"}
-            </button>
+        
+        {merchantData?.is_verified === true ? (
+          <div className="flex flex-col gap-3">
+              <div className="p-4 md:p-5 bg-bimbingin-dark rounded-2xl text-white shadow-xl flex justify-between items-center">
+                <div>
+                  <h4 className="font-extrabold text-sm md:text-base flex items-center gap-1.5"><CheckCircle size={16} className="text-bimbingin-mustard"/> Lapak Mentor Aktif</h4>
+                  <p className="text-[10px] md:text-xs text-slate-300 mt-0.5">{merchantData.is_open ? "Siswa dapat memesan sesi." : "Lapak sedang ditutup."}</p>
+                </div>
+                <button onClick={handleToggleLapak} className={`px-4 py-2 md:px-5 md:py-2.5 rounded-full text-[10px] md:text-xs font-extrabold uppercase transition ${merchantData.is_open ? 'bg-red-500 hover:bg-red-600' : 'bg-green-500 hover:bg-green-600'}`}>
+                  {merchantData.is_open ? 'Tutup' : 'Buka'}
+                </button>
+              </div>
+              <button onClick={() => setView('register_mentor')} className="flex items-center justify-center gap-2 w-full p-3 bg-slate-100 rounded-xl font-extrabold text-slate-500 hover:bg-slate-200 transition text-xs">
+                Ubah Tarif & Berkas Mentor
+              </button>
           </div>
-        ) : profile?.is_admin ? (
-          <div className="p-6 bg-yellow-50 rounded-2xl text-yellow-800 font-extrabold text-sm border border-yellow-200">
-            Anda adalah Admin. Silakan akses Dashboard Admin untuk manajemen sistem.
+        ) : merchantData?.is_verified === false ? (
+          <div className="flex flex-col gap-3">
+              <div className="p-4 md:p-5 bg-yellow-50 rounded-2xl text-yellow-800 font-extrabold text-xs md:text-sm border border-yellow-200">
+                ⏳ Pengajuan Mentor Anda sedang ditinjau.
+              </div>
+              <button onClick={() => setView('register_mentor')} className="flex items-center justify-center gap-2 w-full p-3 bg-white border border-slate-200 rounded-xl font-extrabold text-slate-600 hover:bg-slate-50 transition text-xs shadow-sm">
+                Perbarui Dokumen Pengajuan
+              </button>
           </div>
         ) : (
-          <button onClick={() => setView('register_mentor')} className="flex items-center gap-4 w-full p-6 bg-bimbingin-teal/10 rounded-2xl font-extrabold text-bimbingin-teal hover:bg-bimbingin-teal/20 transition border border-bimbingin-teal/20">
-            <BookOpen size={20} /> Daftar Menjadi Mentor
+          <button onClick={() => setView('register_mentor')} className="flex items-center gap-4 w-full p-4 md:p-5 bg-bimbingin-teal/10 rounded-2xl font-extrabold text-bimbingin-teal hover:bg-bimbingin-teal/20 transition border border-bimbingin-teal/20 text-sm md:text-base">
+            <BookOpen size={18} /> Daftar Menjadi Mentor
           </button>
         )}
-
-        <button onClick={handleLogout} className="flex items-center gap-4 w-full p-6 bg-red-50 text-red-600 rounded-2xl font-extrabold hover:bg-red-100 transition border border-red-100">
-          <LogOut size={20} /> Keluar Aplikasi
+        
+        <button onClick={handleLogout} className="flex items-center gap-4 w-full p-4 md:p-5 bg-red-50 text-red-600 rounded-2xl font-extrabold hover:bg-red-100 transition border border-red-100 text-sm md:text-base">
+          <LogOut size={18} /> Keluar Akun
         </button>
       </div>
     </div>

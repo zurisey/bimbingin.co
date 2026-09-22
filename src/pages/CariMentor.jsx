@@ -20,10 +20,14 @@ export default function CariMentor() {
 
   const handlePesan = async (mentor) => {
     try {
+      if (!import.meta.env.VITE_MIDTRANS_CLIENT_KEY || !window.snap) {
+        throw new Error('Midtrans belum dikonfigurasi.');
+      }
+
       // 1. Panggil Edge Function Supabase untuk membuat tagihan Midtrans
       const { data, error } = await supabase.functions.invoke('create-midtrans-transaction', {
         body: {
-          orderId: `BMB-${Date.now()}`,
+          orderId: `BMB-${globalThis.crypto.randomUUID()}`,
           grossAmount: mentor.hourly_rate,
           merchantName: mentor.profiles.full_name
         }
@@ -38,7 +42,7 @@ export default function CariMentor() {
         onError: () => alert("Pembayaran gagal.")
       });
 
-    } catch (err) {
+    } catch {
       alert("Terjadi kesalahan sistem pembayaran.");
     }
   };
