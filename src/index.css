@@ -2,11 +2,18 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Kunci sumbu horizontal agar website tidak bisa digeser ke kiri/kanan */
+/* Kunci sumbu horizontal agar website tidak bisa digeser ke kiri/kanan,
+   TAPI biarkan sumbu vertikal (Y) selalu bisa discroll. Ini yang tadinya
+   hilang di beberapa halaman karena parent-nya pakai overflow-hidden. */
 html, body {
   overflow-x: hidden;
   margin: 0;
   padding: 0;
+  scroll-behavior: smooth;
+}
+
+#root {
+  min-height: 100vh;
 }
 
 /* Custom Scrollbar untuk tampilan modern */
@@ -31,4 +38,99 @@ html, body {
 /* Mematikan highlight biru saat tombol ditekan di HP */
 * {
   -webkit-tap-highlight-color: transparent;
+}
+
+/* ==========================================================
+   ANIMATION UTILITIES
+   Dipakai lewat className, contoh: className="animate-fade-in-up"
+   Bisa dikombinasikan dengan style={{ animationDelay: '120ms' }}
+   untuk efek "stagger" pada list/grid.
+   ========================================================== */
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeInDown {
+  from { opacity: 0; transform: translateY(-12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes slideInLeft {
+  from { opacity: 0; transform: translateX(-24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes pulseSoft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+@keyframes bounceSubtle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.5s ease-out both;
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-fade-in-down {
+  animation: fadeInDown 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-scale-in {
+  animation: scaleIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-slide-in-right {
+  animation: slideInRight 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-slide-in-left {
+  animation: slideInLeft 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-pulse-soft {
+  animation: pulseSoft 2s ease-in-out infinite;
+}
+
+.animate-bounce-subtle {
+  animation: bounceSubtle 1.6s ease-in-out infinite;
+}
+
+/* Helper: beri jeda antar-item grid/list agar terasa "stagger" tanpa JS */
+.stagger-1 { animation-delay: 60ms; }
+.stagger-2 { animation-delay: 120ms; }
+.stagger-3 { animation-delay: 180ms; }
+.stagger-4 { animation-delay: 240ms; }
+.stagger-5 { animation-delay: 300ms; }
+.stagger-6 { animation-delay: 360ms; }
+
+/* Area yang wajib bisa di-scroll walau parent membatasi tinggi
+   (dipakai di panel chat, modal panjang, dsb). */
+.scroll-area {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
