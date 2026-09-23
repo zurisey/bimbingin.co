@@ -23,7 +23,7 @@ export default function Layout({ children }) {
     // Versi lama mengunci tinggi halaman ke layar & memotong konten yang lebih
     // panjang dari viewport (Register, Tentang Kami, dst jadi tidak bisa discroll).
     <div className="min-h-screen flex flex-col font-sans bg-bimbingin-beige selection:bg-bimbingin-teal selection:text-white">
-      <header className="sticky top-0 bg-white/80 backdrop-blur-md border-b border-bimbingin-teal/20 flex-none z-50">
+      <header className="sticky top-0 bg-white/00 backdrop-blur-md  flex-none z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 h-16 md:h-20 flex items-center justify-between">
           <Link to="/">
             <Logo iconSize="w-7 h-7 md:w-8 md:h-8" textSize="text-xl md:text-2xl" />
@@ -31,11 +31,11 @@ export default function Layout({ children }) {
 
           {/* Nav desktop */}
           <nav className="hidden md:flex gap-8 items-center">
-            <Link to="/tentang-kami" className="text-sm font-bold text-slate-600 hover:text-bimbingin-teal transition-colors">Tentang Kami</Link>
+            {/* <Link to="/tentang-kami" className="text-sm font-bold text-slate-600 hover:text-bimbingin-teal transition-colors">Tentang Kami</Link> */}
             <div className="flex items-center gap-4 pl-8 border-l border-slate-300">
               <Link to="/login" className="text-sm font-bold text-bimbingin-dark hover:text-bimbingin-teal transition-colors">Masuk</Link>
               <Link to="/register" className="px-6 py-2.5 text-sm font-bold bg-bimbingin-dark text-white rounded-lg hover:bg-bimbingin-teal transition-all hover:shadow-md active:scale-95 shadow-sm">
-                Daftar Akun
+                Daftar Sekarang
               </Link>
             </div>
           </nav>

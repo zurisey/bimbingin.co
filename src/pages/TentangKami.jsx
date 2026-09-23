@@ -1,8 +1,8 @@
 const TEAM = [
-  { initial: "H", name: "Hasan", role: "Chief Executive Officer", desc: "Bertanggung jawab atas visi produk dan strategi bisnis bimbingin.co secara keseluruhan." },
-  { initial: "D", name: "Dewi", role: "Chief Technology Officer", desc: "Memimpin arsitektur sistem dan pengembangan teknologi platform yang scalable." },
-  { initial: "B", name: "Budi", role: "Chief Marketing Officer", desc: "Merancang strategi pemasaran dan akuisisi mahasiswa untuk jangkauan yang lebih luas." },
-  { initial: "A", name: "Andi", role: "Head of Mentor Relations", desc: "Melakukan kurasi, validasi, dan memastikan standar kualitas dari setiap mentor yang bergabung." },
+  { initial: "S", name: "Sufi Sundari", role: "Chief Executive Officer", desc: "Bertanggung jawab atas visi produk dan strategi bisnis bimbingin.co secara keseluruhan." },
+  { initial: "I", name: "Ibrahim Zuhri", role: "Chief Technology Officer", desc: "Memimpin arsitektur sistem dan pengembangan teknologi platform yang scalable." },
+  { initial: "N", name: "Nahdi Hidayat", role: "Chief Marketing Officer", desc: "Merancang strategi pemasaran dan akuisisi mahasiswa untuk jangkauan yang lebih luas." },
+  { initial: "U", name: "Fathiya Zahratussyifa", role: "Chief Financial Officer", desc: "Bertanggung jawab dalam mengelola keuangan Bimbingin.co, mulai dari sumber pendapatan, pengeluaran, hingga perencanaan keuangan." },
 ];
 
 const TentangKami = () => {

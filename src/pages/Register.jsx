@@ -99,7 +99,7 @@ export default function Register() {
         )}
 
         <form onSubmit={handleRegister} className="space-y-4">
-          <FormField label="Nama Lengkap *" type="text" name="full_name" required value={formData.full_name} onChange={handleChange} placeholder="Nama lengkap & gelar" />
+          <FormField label="Nama Lengkap *" type="text" name="full_name" required value={formData.full_name} onChange={handleChange} placeholder="Nama lengkap" />
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <FormField label="Email Kampus *" type="email" name="email" required autoComplete="email" value={formData.email} onChange={handleChange} placeholder="nama@students.unnes.ac.id" />
@@ -108,11 +108,11 @@ export default function Register() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <FormField label="Asal Kampus *" type="text" name="university" required value={formData.university} onChange={handleChange} placeholder="Cth: Universitas Negeri Semarang" />
-            <FormField label="Fakultas *" type="text" name="fakultas" required value={formData.fakultas} onChange={handleChange} placeholder="Cth: MIPA" />
+            <FormField label="Fakultas *" type="text" name="fakultas" required value={formData.fakultas} onChange={handleChange} placeholder="Cth: Matematika dan Ilmu Pengetahuan Alam" />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <FormField label="Program Studi *" type="text" name="prodi" required value={formData.prodi} onChange={handleChange} placeholder="Teknik Informatika" />
+            <FormField label="Program Studi *" type="text" name="prodi" required value={formData.prodi} onChange={handleChange} placeholder="Cth: Teknik Informatika" />
             <FormField label="Semester *" type="number" name="semester" min="1" max="14" required value={formData.semester} onChange={handleChange} />
             <SelectField label="Gender *" name="gender" value={formData.gender} onChange={handleChange}>
               <option value="Laki-laki">Laki-laki</option>
