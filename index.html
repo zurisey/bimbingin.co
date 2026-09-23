@@ -2,14 +2,37 @@
 <html lang="id">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <meta name="description" content="bimbingin.id - Platform micro-mentoring skripsi dan tugas akhir terpercaya di Indonesia. Lulus tanpa stres, bebas joki." />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="bimbingin.co - Platform micro-mentoring skripsi dan tugas akhir terpercaya di Indonesia. Lulus tanpa stres, bebas joki." />
     <meta name="keywords" content="bimbingan skripsi, mentor akademik, olah data, spss, tesis, bimbingin" />
-    <meta name="author" content="Tim bimbingin.id" />
-    <title>bimbingin.id | Lulus Skripsi Tanpa Stres</title>
+    <meta name="author" content="Tim bimbingin.co" />
+    <title>bimbingin.co | Lulus Skripsi Tanpa Stres</title>
+
+    <!--
+      FAVICON & LOGO
+      Taruh file-file berikut di folder public/images/ (lihat struktur folder
+      di CHANGELOG_dan_rekomendasi.md):
+        - public/favicon.ico            (icon tab browser, 32x32/48x48)
+        - public/images/logo-192.png    (ikon PWA / apple-touch-icon, 192x192)
+      Kalau file belum ada, browser hanya akan menampilkan ikon default —
+      tidak akan error/merusak halaman.
+    -->
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/images/logo-192.png" />
+
+    <meta property="og:title" content="bimbingin.co | Lulus Skripsi Tanpa Stres" />
+    <meta property="og:description" content="Platform micro-mentoring skripsi dan tugas akhir terpercaya di Indonesia." />
+    <meta property="og:image" content="/images/hero-mockup.png" />
+    <meta property="og:type" content="website" />
   </head>
-  <body class="bg-slate-50 text-slate-900 antialiased selection:bg-blue-200 selection:text-blue-900 overflow-x-hidden">
+  <body class="bg-slate-50 text-slate-900 antialiased selection:bg-bimbingin-teal selection:text-white overflow-x-hidden">
     <div id="root"></div>
+
+    <!--
+      Midtrans Snap — sandbox untuk pengembangan. Saat siap produksi, ganti
+      src ke "https://app.midtrans.com/snap/snap.js" dan pastikan
+      VITE_MIDTRANS_CLIENT_KEY diisi dengan client key produksi (bukan sandbox).
+    -->
     <script src="https://app.sandbox.midtrans.com/snap/snap.js" data-client-key="%VITE_MIDTRANS_CLIENT_KEY%"></script>
     <script type="module" src="/src/main.jsx"></script>
   </body>

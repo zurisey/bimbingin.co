@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { LogIn, Lock, Mail, ArrowLeft } from "lucide-react";
+import { IconField } from "../components/ui/FormField";
+import Button from "../components/ui/Button";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -44,8 +46,8 @@ export default function Login() {
       }
     } catch (error) {
       console.error("Login error:", error.message);
-      setErrorMessage(error.message === "Invalid login credentials" 
-        ? "Email atau password salah. Silakan periksa kembali." 
+      setErrorMessage(error.message === "Invalid login credentials"
+        ? "Email atau password salah. Silakan periksa kembali."
         : error.message);
     } finally {
       setIsLoading(false);
@@ -53,10 +55,10 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-[85vh] flex items-center justify-center px-4 py-12 bg-slate-50 font-sans">
-      <div className="w-full max-w-md bg-white border border-slate-200 p-8 rounded-3xl shadow-lg relative">
-        
-        <Link to="/" className="inline-flex items-center gap-2 text-xs font-bold text-slate-400 hover:text-slate-700 mb-6 transition">
+    <div className="min-h-[85vh] flex items-center justify-center px-4 py-12 font-sans">
+      <div className="w-full max-w-md bg-white border border-slate-200 p-8 rounded-3xl shadow-lg relative animate-scale-in">
+
+        <Link to="/" className="inline-flex items-center gap-2 text-xs font-bold text-slate-400 hover:text-slate-700 mb-6 transition-colors">
           <ArrowLeft size={16} /> Beranda
         </Link>
 
@@ -69,51 +71,37 @@ export default function Login() {
         </div>
 
         {errorMessage && (
-          <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-600 text-xs font-bold rounded-xl text-center">
+          <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-600 text-xs font-bold rounded-xl text-center animate-fade-in-down">
             {errorMessage}
           </div>
         )}
 
         <form onSubmit={handleLogin} className="space-y-4">
-          <div>
-            <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest block mb-2">Email Kampus / Pribadi</label>
-            <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"><Mail size={18} /></span>
-              <input 
-                type="email" 
-                required 
-                autoComplete="email"
-                value={email} 
-                onChange={(e) => setEmail(e.target.value)} 
-                placeholder="nama@email.com"
-                className="w-full pl-12 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-bimbingin-teal font-medium transition" 
-              />
-            </div>
-          </div>
+          <IconField
+            label="Email Kampus / Pribadi"
+            icon={<Mail size={18} />}
+            type="email"
+            required
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="nama@email.com"
+          />
 
-          <div>
-            <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest block mb-2">Password</label>
-            <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"><Lock size={18} /></span>
-              <input 
-                type="password" 
-                required 
-                autoComplete="current-password"
-                value={password} 
-                onChange={(e) => setPassword(e.target.value)} 
-                placeholder="••••••••"
-                className="w-full pl-12 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-bimbingin-teal font-medium transition" 
-              />
-            </div>
-          </div>
+          <IconField
+            label="Password"
+            icon={<Lock size={18} />}
+            type="password"
+            required
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="••••••••"
+          />
 
-          <button 
-            type="submit" 
-            disabled={isLoading}
-            className="w-full py-4 mt-2 bg-bimbingin-dark text-white font-extrabold text-sm rounded-xl hover:bg-bimbingin-teal transition shadow-lg disabled:opacity-50"
-          >
+          <Button type="submit" size="lg" fullWidth disabled={isLoading} className="mt-2">
             {isLoading ? 'Memproses Masuk...' : 'Masuk Sekarang'}
-          </button>
+          </Button>
         </form>
 
         <p className="text-center text-xs font-medium text-slate-500 mt-8">

@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { BookOpen, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
+import Logo from "./ui/Logo";
 
 export default function Layout({ children }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -24,9 +25,8 @@ export default function Layout({ children }) {
     <div className="min-h-screen flex flex-col font-sans bg-bimbingin-beige selection:bg-bimbingin-teal selection:text-white">
       <header className="sticky top-0 bg-white/80 backdrop-blur-md border-b border-bimbingin-teal/20 flex-none z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 h-16 md:h-20 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2 text-xl md:text-2xl font-extrabold text-bimbingin-dark tracking-tight">
-            <BookOpen className="w-6 h-6 md:w-7 md:h-7 text-bimbingin-teal" />
-            bimbingin<span className="text-bimbingin-mustard">.id</span>
+          <Link to="/">
+            <Logo iconSize="w-7 h-7 md:w-8 md:h-8" textSize="text-xl md:text-2xl" />
           </Link>
 
           {/* Nav desktop */}
@@ -77,7 +77,7 @@ export default function Layout({ children }) {
       <footer className="flex-none border-t border-bimbingin-teal/15 bg-white/60">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 py-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
           <p className="text-[11px] md:text-xs font-semibold text-slate-500">
-            © {new Date().getFullYear()} bimbingin.id — Lulus skripsi tanpa stres.
+            © {new Date().getFullYear()} bimbingin.co — Lulus skripsi tanpa stres.
           </p>
           <div className="flex items-center gap-5">
             <Link to="/tentang-kami" className="text-[11px] md:text-xs font-bold text-slate-500 hover:text-bimbingin-teal transition-colors">Tentang Kami</Link>

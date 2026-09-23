@@ -1,5 +1,6 @@
 import { Outlet, NavLink, useLocation } from "react-router-dom";
-import { Home, Search, MessageCircle, Clock, User, BookOpen } from "lucide-react";
+import { Home, Search, MessageCircle, Clock, User } from "lucide-react";
+import Logo from "./ui/Logo";
 
 export default function UserLayout() {
   const location = useLocation();
@@ -17,10 +18,7 @@ export default function UserLayout() {
 
       {/* HEADER DESKTOP KECIL (Hanya di layar besar) */}
       <header className="hidden md:flex items-center px-8 h-16 bg-white border-b border-slate-200 shrink-0 shadow-sm z-10">
-        <div className="flex items-center gap-2 text-xl font-extrabold text-bimbingin-dark tracking-tight">
-          <BookOpen className="w-6 h-6 text-bimbingin-teal" />
-          bimbingin<span className="text-bimbingin-mustard">.id</span>
-        </div>
+        <Logo iconSize="w-6 h-6" textSize="text-xl" />
       </header>
 
       {/* AREA KONTEN UTAMA — satu-satunya area yang boleh scroll vertikal */}

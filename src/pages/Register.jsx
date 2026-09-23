@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
-import { UserPlus, ArrowLeft, Mail, Lock, User, Building, BookOpen, Phone } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import FormField, { SelectField } from "../components/ui/FormField";
+import Button from "../components/ui/Button";
 
 export default function Register() {
   const navigate = useNavigate();
@@ -66,7 +68,7 @@ export default function Register() {
         }
       }
 
-      alert("Registrasi berhasil! Selamat datang di Bimbingin.id");
+      alert("Registrasi berhasil! Selamat datang di bimbingin.co");
       navigate('/app/home', { replace: true });
 
     } catch (error) {
@@ -78,10 +80,10 @@ export default function Register() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-slate-50 font-sans">
-      <div className="w-full max-w-xl bg-white border border-slate-200 p-8 md:p-10 rounded-3xl shadow-xl relative">
-        
-        <Link to="/" className="inline-flex items-center gap-2 text-xs font-bold text-slate-400 hover:text-slate-700 mb-6 transition">
+    <div className="min-h-screen flex items-center justify-center px-4 py-12 font-sans">
+      <div className="w-full max-w-xl bg-white border border-slate-200 p-8 md:p-10 rounded-3xl shadow-xl relative animate-scale-in">
+
+        <Link to="/" className="inline-flex items-center gap-2 text-xs font-bold text-slate-400 hover:text-slate-700 mb-6 transition-colors">
           <ArrowLeft size={16} /> Beranda
         </Link>
 
@@ -91,141 +93,38 @@ export default function Register() {
         </div>
 
         {errorMessage && (
-          <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-600 text-xs font-bold rounded-xl text-center">
+          <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-600 text-xs font-bold rounded-xl text-center animate-fade-in-down">
             {errorMessage}
           </div>
         )}
 
         <form onSubmit={handleRegister} className="space-y-4">
-          <div>
-            <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest block mb-1.5">Nama Lengkap *</label>
-            <input 
-              type="text" 
-              name="full_name" 
-              required 
-              value={formData.full_name} 
-              onChange={handleChange} 
-              placeholder="Nama lengkap & gelar"
-              className="w-full px-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-bimbingin-teal font-medium" 
-            />
+          <FormField label="Nama Lengkap *" type="text" name="full_name" required value={formData.full_name} onChange={handleChange} placeholder="Nama lengkap & gelar" />
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <FormField label="Email Kampus *" type="email" name="email" required autoComplete="email" value={formData.email} onChange={handleChange} placeholder="nama@students.unnes.ac.id" />
+            <FormField label="Password Akun *" type="password" name="password" required autoComplete="new-password" value={formData.password} onChange={handleChange} placeholder="Minimal 6 karakter" />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest block mb-1.5">Email Kampus *</label>
-              <input 
-                type="email" 
-                name="email" 
-                required 
-                autoComplete="email"
-                value={formData.email} 
-                onChange={handleChange} 
-                placeholder="nama@students.unnes.ac.id"
-                className="w-full px-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-bimbingin-teal font-medium" 
-              />
-            </div>
-            <div>
-              <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest block mb-1.5">Password Akun *</label>
-              <input 
-                type="password" 
-                name="password" 
-                required 
-                autoComplete="new-password"
-                value={formData.password} 
-                onChange={handleChange} 
-                placeholder="Minimal 6 karakter"
-                className="w-full px-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-bimbingin-teal font-medium" 
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest block mb-1.5">Asal Kampus *</label>
-              <input 
-                type="text" 
-                name="university" 
-                required 
-                value={formData.university} 
-                onChange={handleChange} 
-                placeholder="Cth: Universitas Negeri Semarang"
-                className="w-full px-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-bimbingin-teal font-medium" 
-              />
-            </div>
-            <div>
-              <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest block mb-1.5">Fakultas *</label>
-              <input 
-                type="text" 
-                name="fakultas" 
-                required 
-                value={formData.fakultas} 
-                onChange={handleChange} 
-                placeholder="Cth: MIPA"
-                className="w-full px-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-bimbingin-teal font-medium" 
-              />
-            </div>
+            <FormField label="Asal Kampus *" type="text" name="university" required value={formData.university} onChange={handleChange} placeholder="Cth: Universitas Negeri Semarang" />
+            <FormField label="Fakultas *" type="text" name="fakultas" required value={formData.fakultas} onChange={handleChange} placeholder="Cth: MIPA" />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest block mb-1.5">Program Studi *</label>
-              <input 
-                type="text" 
-                name="prodi" 
-                required 
-                value={formData.prodi} 
-                onChange={handleChange} 
-                placeholder="Teknik Informatika"
-                className="w-full px-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-bimbingin-teal font-medium" 
-              />
-            </div>
-            <div>
-              <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest block mb-1.5">Semester *</label>
-              <input 
-                type="number" 
-                name="semester" 
-                min="1" 
-                max="14" 
-                required 
-                value={formData.semester} 
-                onChange={handleChange} 
-                className="w-full px-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-bimbingin-teal font-medium" 
-              />
-            </div>
-            <div>
-              <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest block mb-1.5">Gender *</label>
-              <select 
-                name="gender" 
-                value={formData.gender} 
-                onChange={handleChange}
-                className="w-full px-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-bimbingin-teal font-medium"
-              >
-                <option value="Laki-laki">Laki-laki</option>
-                <option value="Perempuan">Perempuan</option>
-              </select>
-            </div>
+            <FormField label="Program Studi *" type="text" name="prodi" required value={formData.prodi} onChange={handleChange} placeholder="Teknik Informatika" />
+            <FormField label="Semester *" type="number" name="semester" min="1" max="14" required value={formData.semester} onChange={handleChange} />
+            <SelectField label="Gender *" name="gender" value={formData.gender} onChange={handleChange}>
+              <option value="Laki-laki">Laki-laki</option>
+              <option value="Perempuan">Perempuan</option>
+            </SelectField>
           </div>
 
-          <div>
-            <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest block mb-1.5">No. WhatsApp *</label>
-            <input 
-              type="tel" 
-              name="phone" 
-              required 
-              value={formData.phone} 
-              onChange={handleChange} 
-              placeholder="08123456789"
-              className="w-full px-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-bimbingin-teal font-medium" 
-            />
-          </div>
+          <FormField label="No. WhatsApp *" type="tel" name="phone" required value={formData.phone} onChange={handleChange} placeholder="08123456789" />
 
-          <button 
-            type="submit" 
-            disabled={isLoading}
-            className="w-full py-4 mt-6 bg-bimbingin-dark text-white font-extrabold text-sm rounded-xl hover:bg-bimbingin-teal transition shadow-lg disabled:opacity-50"
-          >
+          <Button type="submit" size="lg" fullWidth disabled={isLoading} className="mt-6">
             {isLoading ? 'Mendaftarkan Akun...' : 'Daftar Sekarang'}
-          </button>
+          </Button>
         </form>
 
         <p className="text-center text-xs font-medium text-slate-500 mt-6">
