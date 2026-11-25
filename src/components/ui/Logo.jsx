@@ -1,29 +1,28 @@
 import { useState } from "react";
-import { BookOpen } from "lucide-react";
 
 /**
- * Logo bimbingin.co. Mencoba memuat /images/logo.png (taruh file kamu di
- * public/images/logo.png) — kalau belum ada / gagal dimuat, otomatis jatuh
- * ke ikon buku (lucide) supaya tampilan tidak pernah rusak/broken-image.
+ * Logo bimbingin.co mengikuti brand lockup pada demo (mark `b.` + display title Orelega One).
  */
-export default function Logo({ showText = true, iconSize = "w-7 h-7", textSize = "text-2xl", className = "" }) {
+export default function Logo({ showText = true, iconSize = "w-9 h-9", textSize = "text-2xl", className = "" }) {
   const [imgError, setImgError] = useState(false);
 
   return (
-    <div className={`flex items-center gap-2 ${className}`}>
+    <div className={`flex items-center gap-2.5 ${className}`}>
       {!imgError ? (
         <img
           src="/images/logo.png"
           alt="bimbingin.co"
           onError={() => setImgError(true)}
-          className={`${iconSize} object-contain rounded-lg`}
+          className={`${iconSize} object-contain rounded-xl`}
         />
       ) : (
-        <BookOpen className={`${iconSize} text-bimbingin-teal`} />
+        <span className={`${iconSize} rounded-xl bg-bimbingin-dark text-bimbingin-mustard font-display flex items-center justify-center text-xl leading-none shadow-sm`}>
+          b.
+        </span>
       )}
       {showText && (
-        <span className={`${textSize} font-extrabold text-bimbingin-dark tracking-tight`}>
-          bimbingin<span className="text-bimbingin-mustard">.co</span>
+        <span className={`${textSize} font-display text-bimbingin-dark tracking-wide`}>
+          bimbingin<span className="text-bimbingin-espresso">.co</span>
         </span>
       )}
     </div>

@@ -1,25 +1,23 @@
 const STATUS_STYLE = {
-  WAITING: "bg-amber-50 text-amber-600",
-  ACTIVE: "bg-green-50 text-green-600",
-  EXTENDED: "bg-green-50 text-green-600",
-  EXPIRED: "bg-red-50 text-red-600",
-  FINISHED: "bg-slate-100 text-slate-500",
+  WAITING: "bg-bimbingin-mustard/25 text-bimbingin-espresso border border-bimbingin-mustard/50",
+  ACTIVE: "bg-bimbingin-dark text-bimbingin-beige",
+  EXTENDED: "bg-bimbingin-dark text-bimbingin-mustard",
+  EXPIRED: "bg-red-100 text-[#E02424] border border-red-200",
+  FINISHED: "bg-bimbingin-charcoal/15 text-bimbingin-charcoal",
 };
 
 const STATUS_LABEL = {
-  WAITING: "Menunggu Konfirmasi",
+  WAITING: "Belum Dimulai",
   ACTIVE: "Berlangsung",
-  EXTENDED: "Berlangsung",
+  EXTENDED: "Diperpanjang",
   EXPIRED: "Waktu Habis",
   FINISHED: "Selesai",
 };
 
 export default function StatusBadge({ status, className = "" }) {
   return (
-    <span className={`text-[9px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wide ${STATUS_STYLE[status] || "bg-slate-100 text-slate-500"} ${className}`}>
+    <span className={`text-[11px] font-bold px-3 py-1 rounded-full tracking-wide ${STATUS_STYLE[status] || "bg-bimbingin-input text-bimbingin-muted"} ${className}`}>
       {STATUS_LABEL[status] || status || "-"}
     </span>
   );
 }
-
-export { STATUS_STYLE, STATUS_LABEL };

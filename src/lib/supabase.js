@@ -1,3 +1,4 @@
+// DIPERTAHANKAN - Koneksi Supabase lama tidak diubah.
 import { createClient } from '@supabase/supabase-js';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;

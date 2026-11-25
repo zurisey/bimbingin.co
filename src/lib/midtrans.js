@@ -1,3 +1,4 @@
+// DIPERTAHANKAN - Payment flow Midtrans lama tidak diubah.
 import { supabase } from "./supabase";
 
 /**
@@ -44,14 +45,14 @@ export async function processPayment({ transactionId, amount, description, custo
 
     return { simulated: false };
   } catch (err) {
-    if (err.message === "CANCELLED") throw new Error("Pembayaran dibatalkan.");
+    if (err.message === "CANCELLED") throw new Error("Pembayaran dibatalkan.", { cause: err });
 
     // ---- Fallback ke simulasi manual ----
     const ok = window.confirm(
       `[Mode Simulasi Pembayaran]\n${description}\nTotal: Rp ${Math.round(amount).toLocaleString("id-ID")}\n\n` +
       `Gateway Midtrans belum sepenuhnya terhubung di environment ini, lanjutkan dengan simulasi pembayaran?`
     );
-    if (!ok) throw new Error("Pembayaran dibatalkan.");
+    if (!ok) throw new Error("Pembayaran dibatalkan.", { cause: err });
     return { simulated: true };
   }
 }

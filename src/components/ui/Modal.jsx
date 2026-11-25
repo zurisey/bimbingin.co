@@ -1,21 +1,25 @@
 import { X } from "lucide-react";
 
-export default function Modal({ onClose, children, maxWidth = "max-w-md" }) {
+export default function Modal({ onClose, children, maxWidth = "max-w-lg" }) {
   return (
     <div
-      className="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center p-4 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 bg-[#141310]/50 z-[200] flex items-center justify-center p-4 backdrop-blur-[2px] animate-fade-in"
       onClick={onClose}
+      role="dialog"
+      aria-modal="true"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`bg-white rounded-3xl p-6 md:p-8 w-full ${maxWidth} shadow-2xl relative max-h-[90vh] overflow-y-auto scroll-area animate-scale-in`}
+        className={`bg-bimbingin-beige border-[2.5px] border-bimbingin-dark rounded-[20px] p-6 md:p-8 w-full ${maxWidth} shadow-xl relative max-h-[90vh] overflow-y-auto scroll-area animate-scale-in`}
       >
         {onClose && (
           <button
+            type="button"
             onClick={onClose}
-            className="absolute right-5 top-5 text-slate-400 hover:text-red-500 bg-slate-100 p-2 rounded-full transition-colors"
+            aria-label="Tutup modal"
+            className="absolute right-4 top-4 text-bimbingin-dark hover:bg-bimbingin-dark/10 p-2 rounded-full transition-colors"
           >
-            <X size={16} />
+            <X size={20} />
           </button>
         )}
         {children}

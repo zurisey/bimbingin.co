@@ -1,37 +1,55 @@
 import { useState, useEffect } from "react";
 import { supabase } from "../lib/supabase";
-import { ShieldCheck, XCircle, CheckCircle, Eye, Users, Clock3, Search, PowerOff } from "lucide-react";
+import { formatRupiah } from "../lib/format";
+import {
+  Users, Search, PowerOff, BarChart3, FileText, Check, X,
+  Menu, Clock, MessageCircle, Home, LogOut, Eye
+} from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import Avatar from "../components/ui/Avatar";
-import Button from "../components/ui/Button";
-import PageHeader from "../components/ui/PageHeader";
+import Modal from "../components/ui/Modal";
+import { useToast } from "../lib/toastContext";
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
-  const [tab, setTab] = useState("pending"); // 'pending' | 'verified'
+  const { showToast } = useToast();
+
+  const [tab, setTab] = useState("verified"); // 'verified' | 'pending'
   const [pendingMentors, setPendingMentors] = useState([]);
   const [verifiedMentors, setVerifiedMentors] = useState([]);
+  const [mentorTransactions, setMentorTransactions] = useState([]);
   const [verifiedSearch, setVerifiedSearch] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [adminProfile, setAdminProfile] = useState(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  // Active modals
+  const [activeModal, setActiveModal] = useState(null); // 'revenue' | 'activity' | 'biodata' | 'pendingDetail' | 'confirmVerify' | 'verifySuccess'
+  const [targetMentor, setTargetMentor] = useState(null);
 
   const fetchMentors = async () => {
-    const { data: pendingData, error: pendingError } = await supabase
-      .from('merchants')
-      .select(`*, profiles (full_name, university, major, phone, email, avatar_url)`)
-      .eq('is_verified', false);
+    const [{ data: pendingData, error: pendingError }, { data: verifiedData, error: verifiedError }, { data: trxData }] =
+      await Promise.all([
+        supabase
+          .from("merchants")
+          .select("*, profiles (full_name, university, major, phone, email, avatar_url)")
+          .eq("is_verified", false),
+        supabase
+          .from("merchants")
+          .select("*, profiles (full_name, university, major, phone, email, avatar_url)")
+          .eq("is_verified", true)
+          .order("created_at", { ascending: false }),
+        supabase.from("transactions").select("id, merchant_id, amount, session_status, created_at"),
+      ]);
 
     if (pendingError) console.error("Error fetching pending mentors:", pendingError);
     else setPendingMentors(pendingData || []);
 
-    const { data: verifiedData, error: verifiedError } = await supabase
-      .from('merchants')
-      .select(`*, profiles (full_name, university, major, phone, email, avatar_url)`)
-      .eq('is_verified', true)
-      .order('created_at', { ascending: false });
-
     if (verifiedError) console.error("Error fetching verified mentors:", verifiedError);
     else setVerifiedMentors(verifiedData || []);
+
+    setMentorTransactions(trxData || []);
   };
 
   useEffect(() => {
@@ -39,62 +57,92 @@ export default function AdminDashboard() {
 
     const checkAdminAndFetchData = async () => {
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session) { navigate('/login'); return; }
-
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('is_admin')
-        .eq('id', session.user.id)
-        .maybeSingle();
-
-      if (!profile?.is_admin) {
-        alert("Akses ditolak. Anda bukan Admin.");
-        navigate('/app/home');
+      if (!session) {
+        navigate("/login");
         return;
       }
 
-      if (isMounted) setIsAdmin(true);
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("full_name, avatar_url, is_admin")
+        .eq("id", session.user.id)
+        .maybeSingle();
+
+      if (!profile?.is_admin) {
+        showToast("Akses ditolak. Anda bukan Admin.");
+        navigate("/app/home");
+        return;
+      }
+
+      if (isMounted) {
+        setIsAdmin(true);
+        setAdminProfile(profile);
+      }
       await fetchMentors();
       if (isMounted) setIsLoading(false);
     };
 
     checkAdminAndFetchData();
-    return () => { isMounted = false; };
+    return () => {
+      isMounted = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate]);
 
-  const handleApprove = async (merchantId) => {
-    if (!window.confirm("Setujui mentor ini?")) return;
-    const { error } = await supabase.from('merchants').update({ is_verified: true, is_open: true }).eq('id', merchantId);
-    if (error) return alert("Gagal menyetujui mentor: " + error.message);
-    alert("Mentor berhasil disetujui!");
-    fetchMentors();
+  const executeApprove = async (merchantId) => {
+    const { error } = await supabase.from("merchants").update({ is_verified: true, is_open: true }).eq("id", merchantId);
+    if (error) return showToast("Gagal menyetujui mentor: " + error.message);
+    await fetchMentors();
+    setActiveModal("verifySuccess");
+    setTimeout(() => {
+      setActiveModal(null);
+      setTargetMentor(null);
+    }, 1600);
   };
 
   const handleReject = async (merchantId) => {
     if (!window.confirm("Tolak pengajuan mentor ini? Data merchant akan dihapus.")) return;
-    const { error } = await supabase.from('merchants').delete().eq('id', merchantId);
-    if (error) return alert("Gagal menolak mentor: " + error.message);
-    alert("Pengajuan mentor ditolak.");
-    setPendingMentors(prev => prev.filter(m => m.id !== merchantId));
+    const { error } = await supabase.from("merchants").delete().eq("id", merchantId);
+    if (error) return showToast("Gagal menolak mentor: " + error.message);
+    setPendingMentors((prev) => prev.filter((m) => m.id !== merchantId));
+    setActiveModal(null);
+    setTargetMentor(null);
+    showToast("Pengajuan mentor ditolak.");
   };
 
   const handleRevoke = async (merchantId) => {
-    if (!window.confirm("Cabut verifikasi mentor ini? Lapak mentor akan otomatis ditutup dan tidak tampil di pencarian siswa.")) return;
-    const { error } = await supabase.from('merchants').update({ is_verified: false, is_open: false }).eq('id', merchantId);
-    if (error) return alert("Gagal mencabut verifikasi: " + error.message);
+    if (!window.confirm("Cabut verifikasi mentor ini? Lapak mentor akan otomatis ditutup dan tidak tampil di pencarian.")) return;
+    const { error } = await supabase.from("merchants").update({ is_verified: false, is_open: false }).eq("id", merchantId);
+    if (error) return showToast("Gagal mencabut verifikasi: " + error.message);
+    showToast("Verifikasi mentor dicabut.");
     fetchMentors();
   };
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
-    navigate('/login');
+    navigate("/login");
   };
 
-  const filteredVerified = verifiedMentors.filter(m => {
+  const getMentorStats = (merchantId) => {
+    const trxs = mentorTransactions.filter((t) => t.merchant_id === merchantId);
+    const total = trxs.reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+    const tax = Math.round(total * 0.1);
+    const net = Math.max(0, total - tax);
+    const countsByDay = [0, 0, 0, 0, 0, 0, 0]; // Sen..Min
+    trxs.forEach((t) => {
+      const d = new Date(t.created_at).getDay(); // 0=Sun..6=Sat
+      const idx = d === 0 ? 6 : d - 1;
+      countsByDay[idx] += 1;
+    });
+    const maxDay = Math.max(1, ...countsByDay);
+    return { total, tax, net, sessionCount: trxs.length, countsByDay, maxDay, recentTrxs: trxs.slice(0, 3) };
+  };
+
+  const filteredVerified = verifiedMentors.filter((m) => {
     if (!verifiedSearch.trim()) return true;
     const q = verifiedSearch.toLowerCase();
     return (
+      m.full_name_with_title?.toLowerCase().includes(q) ||
       m.profiles?.full_name?.toLowerCase().includes(q) ||
       m.specialization?.toLowerCase().includes(q) ||
       m.profiles?.university?.toLowerCase().includes(q)
@@ -105,186 +153,455 @@ export default function AdminDashboard() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-bimbingin-beige">
         <div className="text-center">
-          <div className="w-10 h-10 border-4 border-white border-t-bimbingin-teal rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="font-bold text-bimbingin-teal text-sm">Memuat Dasbor Admin...</p>
+          <div className="w-10 h-10 border-4 border-bimbingin-card border-t-bimbingin-dark rounded-full animate-spin mx-auto mb-4" />
+          <p className="font-bold text-bimbingin-dark text-sm">Memuat Dasbor Admin...</p>
         </div>
       </div>
     );
   }
   if (!isAdmin) return null;
 
+  const targetName = targetMentor?.full_name_with_title || targetMentor?.profiles?.full_name || "Mentor";
+  const targetStats = targetMentor ? getMentorStats(targetMentor.id) : null;
+
   return (
-    <div className="min-h-screen bg-bimbingin-beige font-sans">
-      <div className="p-4 md:p-8 max-w-6xl mx-auto">
-        <div className="flex flex-col md:flex-row justify-between items-center mb-6 gap-4 animate-fade-in-up">
-          <PageHeader title="Panel Admin bimbingin.co" subtitle="Kelola pengajuan & data mentor terverifikasi." className="mb-0" />
-          <Button variant="danger" size="sm" onClick={handleLogout}>Keluar Dasbor</Button>
-        </div>
-
-        {/* Tabs */}
-        <div className="flex gap-2 mb-6 animate-fade-in-up stagger-1">
-          <button
-            onClick={() => setTab("pending")}
-            className={`flex items-center gap-2 px-5 py-3 rounded-2xl font-extrabold text-sm transition-all ${tab === "pending" ? "bg-bimbingin-dark text-white shadow-md" : "bg-white text-slate-500 border border-slate-200 hover:bg-slate-50"}`}
-          >
-            <Clock3 size={16} /> Menunggu Verifikasi
-            <span className={`text-[10px] px-2 py-0.5 rounded-full ${tab === "pending" ? "bg-white/20" : "bg-amber-50 text-amber-600"}`}>{pendingMentors.length}</span>
-          </button>
-          <button
-            onClick={() => setTab("verified")}
-            className={`flex items-center gap-2 px-5 py-3 rounded-2xl font-extrabold text-sm transition-all ${tab === "verified" ? "bg-bimbingin-dark text-white shadow-md" : "bg-white text-slate-500 border border-slate-200 hover:bg-slate-50"}`}
-          >
-            <Users size={16} /> Mentor Terverifikasi
-            <span className={`text-[10px] px-2 py-0.5 rounded-full ${tab === "verified" ? "bg-white/20" : "bg-green-50 text-green-600"}`}>{verifiedMentors.length}</span>
-          </button>
-        </div>
-
-        {/* TAB: PENDING */}
-        {tab === "pending" && (
-          <div className="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 md:p-8 animate-fade-in-up">
-            <h2 className="text-xl font-extrabold mb-8 flex items-center gap-3 text-slate-900 tracking-tight">
-              <ShieldCheck className="text-bimbingin-teal" size={28} />
-              Validasi Calon Mentor ({pendingMentors.length})
-            </h2>
-
-            {pendingMentors.length === 0 ? (
-              <div className="text-center py-16 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
-                <p className="text-sm font-bold text-slate-500">Tidak ada pengajuan mentor baru yang menunggu verifikasi.</p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 gap-6">
-                {pendingMentors.map((mentor, idx) => (
-                  <div
-                    key={mentor.id}
-                    style={{ animationDelay: `${Math.min(idx, 6) * 60}ms` }}
-                    className="border border-slate-200 hover:border-bimbingin-teal rounded-2xl p-6 flex flex-col md:flex-row justify-between gap-6 transition-all shadow-sm hover:shadow-md animate-fade-in-up"
-                  >
-                    <div className="flex-1">
-                      <div className="flex items-center gap-3 mb-1">
-                        <Avatar url={mentor.profiles?.avatar_url} name={mentor.profiles?.full_name} size="sm" rounded="2xl" />
-                        <div>
-                          <h3 className="font-extrabold text-lg text-slate-900 leading-tight">{mentor.profiles?.full_name}</h3>
-                          <p className="text-xs font-bold text-bimbingin-teal uppercase tracking-wider">{mentor.profiles?.university} • {mentor.profiles?.major}</p>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm mb-5 mt-4 bg-slate-50 p-5 rounded-xl border border-slate-100">
-                        <div>
-                          <span className="text-slate-400 block text-[10px] font-extrabold uppercase tracking-widest mb-1">Spesialisasi Utama</span>
-                          <span className="font-bold text-slate-800">{mentor.specialization}</span>
-                        </div>
-                        <div>
-                          <span className="text-slate-400 block text-[10px] font-extrabold uppercase tracking-widest mb-1">Tarif Bimbingan</span>
-                          <span className="font-bold text-bimbingin-teal">Rp {parseInt(mentor.hourly_rate).toLocaleString('id-ID')}/Jam</span>
-                        </div>
-                        <div className="col-span-2">
-                          <span className="text-slate-400 block text-[10px] font-extrabold uppercase tracking-widest mb-1">Kontak Mahasiswa</span>
-                          <span className="font-bold text-slate-800">{mentor.profiles?.email} | {mentor.profiles?.phone}</span>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-wrap gap-3 mt-2">
-                        {mentor.ktp_url && (
-                          <a href={mentor.ktp_url} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 text-xs font-bold bg-bimbingin-teal/10 text-bimbingin-teal px-4 py-2.5 rounded-xl hover:bg-bimbingin-teal/20 transition-colors">
-                            <Eye size={16}/> Lihat Dokumen KTP
-                          </a>
-                        )}
-                        {mentor.certificate_url && (
-                          <a href={mentor.certificate_url} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 text-xs font-bold bg-bimbingin-mustard/20 text-bimbingin-dark px-4 py-2.5 rounded-xl hover:bg-bimbingin-mustard/30 transition-colors">
-                            <Eye size={16}/> Lihat Transkrip / Sertifikat
-                          </a>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex flex-row md:flex-col gap-3 justify-center border-t md:border-t-0 md:border-l border-slate-100 pt-5 md:pt-0 md:pl-6 md:min-w-[170px]">
-                      <Button variant="success" onClick={() => handleApprove(mentor.id)} className="flex-1">
-                        <CheckCircle size={18} /> Setujui Mentor
-                      </Button>
-                      <Button variant="danger" onClick={() => handleReject(mentor.id)} className="flex-1">
-                        <XCircle size={18} /> Tolak Pengajuan
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+    <div className="app-shell">
+      {/* ==================== TOP HEADER ADMIN ==================== */}
+      <header className="top-header">
+        <div className="top-header__inner">
+          <div className="top-header__left">
+            <button type="button" onClick={() => setDrawerOpen(true)} className="icon-btn" aria-label="Buka menu">
+              <Menu size={26} />
+            </button>
           </div>
-        )}
+
+          <div className="top-header__center">
+            <h1 className="admin-brand-title">Panel Admin bimbingin.co</h1>
+          </div>
+
+          <div className="top-header__user">
+            <div className="user-meta hidden sm:flex">
+              <span className="user-meta__name">{adminProfile?.full_name || "ADMIN"}</span>
+              <span className="user-meta__sub">Admin | bimbingin.co</span>
+            </div>
+            <Avatar
+              url={adminProfile?.avatar_url}
+              name={adminProfile?.full_name || "A"}
+              size="sm"
+              className="!bg-bimbingin-espresso !text-bimbingin-mustard"
+            />
+          </div>
+        </div>
+      </header>
+
+      {/* ==================== SIDE DRAWER ==================== */}
+      {drawerOpen && <div className="drawer-backdrop" onClick={() => setDrawerOpen(false)} />}
+      <aside className={`side-drawer ${drawerOpen ? "open" : ""}`} aria-hidden={!drawerOpen}>
+        <div className="side-drawer__head">
+          <div className="brand-lockup">
+            <span className="brand-mark">b.</span>
+            <div>
+              <strong className="brand-title">bimbingin.co</strong>
+              <small className="brand-tagline">Panel Administrator</small>
+            </div>
+          </div>
+          <button type="button" onClick={() => setDrawerOpen(false)} className="icon-btn icon-btn--light" aria-label="Tutup">
+            <X size={22} />
+          </button>
+        </div>
+
+        <div className="side-drawer__body">
+          <div className="drawer-section">
+            <p className="drawer-label">Navigasi Admin</p>
+            <button type="button" onClick={() => { setDrawerOpen(false); navigate("/admin"); }} className="drawer-link active">
+              <Users size={18} /> Kelola Mentor
+            </button>
+            <button type="button" onClick={() => navigate("/app/home")} className="drawer-link">
+              <Home size={18} /> Beranda Pengguna
+            </button>
+            <button type="button" onClick={() => navigate("/app/chat")} className="drawer-link">
+              <MessageCircle size={18} /> Ruang Chat Sesi
+            </button>
+            <button type="button" onClick={() => navigate("/app/history")} className="drawer-link">
+              <Clock size={18} /> Aktivitas Sesi
+            </button>
+          </div>
+        </div>
+
+        <div className="side-drawer__foot">
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="w-full py-2.5 px-4 rounded-xl bg-[#E02424] text-white text-sm font-bold flex items-center justify-center gap-2"
+          >
+            <LogOut size={16} /> Keluar Akun
+          </button>
+        </div>
+      </aside>
+
+      {/* ==================== MAIN ADMIN CONTENT ==================== */}
+      <main className="view--app">
+        <div className="admin-tabs-row animate-fade-in-up">
+          <button
+            type="button"
+            onClick={() => setTab("verified")}
+            className={`admin-pill-tab ${tab === "verified" ? "active" : ""}`}
+          >
+            <span className="flex items-center gap-2">
+              <Users size={18} /> Mentor Terverifikasi
+            </span>
+            <span className="admin-count-badge">{verifiedMentors.length}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTab("pending")}
+            className={`admin-pill-tab ${tab === "pending" ? "active" : ""}`}
+          >
+            <span className="flex items-center gap-2">
+              <Clock size={18} /> Menunggu Verifikasi
+            </span>
+            <span className="admin-count-badge">{pendingMentors.length}</span>
+          </button>
+
+          {tab === "verified" && (
+            <div className="relative ml-auto w-full sm:w-72">
+              <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-bimbingin-dark/60" />
+              <input
+                type="text"
+                value={verifiedSearch}
+                onChange={(e) => setVerifiedSearch(e.target.value)}
+                placeholder="Cari nama, kampus, topik..."
+                className="w-full h-11 pl-10 pr-4 bg-bimbingin-input border-2 border-bimbingin-dark rounded-full text-sm outline-none text-bimbingin-dark font-medium"
+              />
+            </div>
+          )}
+        </div>
 
         {/* TAB: VERIFIED */}
         {tab === "verified" && (
-          <div className="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 md:p-8 animate-fade-in-up">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-              <h2 className="text-xl font-extrabold flex items-center gap-3 text-slate-900 tracking-tight">
-                <Users className="text-bimbingin-teal" size={28} />
-                Mentor Terverifikasi ({verifiedMentors.length})
-              </h2>
-              <div className="relative w-full sm:w-72">
-                <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  value={verifiedSearch}
-                  onChange={e => setVerifiedSearch(e.target.value)}
-                  placeholder="Cari nama, kampus, spesialisasi..."
-                  className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:ring-2 focus:ring-bimbingin-teal font-medium"
-                />
-              </div>
+          filteredVerified.length === 0 ? (
+            <div className="bg-bimbingin-card border-[3px] border-bimbingin-dark rounded-[20px] p-12 text-center">
+              <p className="font-bold text-bimbingin-muted">
+                {verifiedMentors.length === 0 ? "Belum ada mentor yang terverifikasi." : "Tidak ada mentor yang cocok dengan pencarian."}
+              </p>
             </div>
-
-            {filteredVerified.length === 0 ? (
-              <div className="text-center py-16 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
-                <p className="text-sm font-bold text-slate-500">
-                  {verifiedMentors.length === 0 ? "Belum ada mentor yang terverifikasi." : "Tidak ada mentor yang cocok dengan pencarian."}
-                </p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                {filteredVerified.map((mentor, idx) => (
-                  <div
-                    key={mentor.id}
-                    style={{ animationDelay: `${Math.min(idx, 9) * 45}ms` }}
-                    className="p-5 border border-slate-200 rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col gap-3 animate-fade-in-up"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-3 overflow-hidden">
-                        <Avatar url={mentor.profiles?.avatar_url} name={mentor.profiles?.full_name} size="sm" rounded="2xl" />
-                        <div className="overflow-hidden">
-                          <h4 className="font-extrabold text-sm text-slate-900 truncate">{mentor.profiles?.full_name}</h4>
-                          <p className="text-[10px] font-extrabold text-bimbingin-teal uppercase truncate">{mentor.profiles?.university || '-'}</p>
-                        </div>
+          ) : (
+            <div className="mentor-grid animate-fade-in-up">
+              {filteredVerified.map((m) => {
+                const name = m.full_name_with_title || m.profiles?.full_name || "Mentor";
+                return (
+                  <article key={m.id} className="mentor-card">
+                    <div className="mentor-card__main">
+                      <Avatar url={m.profiles?.avatar_url} name={name} size="md" className="mentor-avatar-md" />
+                      <div className="mentor-card__details">
+                        <h3 className="mentor-card__name truncate">{name}</h3>
+                        <p className="mentor-card__major truncate">{m.specialization}</p>
+                        <span className="media-badge">{m.is_open ? "Lapak Buka" : "Lapak Tutup"}</span>
                       </div>
-                      <span className={`text-[9px] font-extrabold px-2 py-1 rounded-full uppercase shrink-0 ${mentor.is_open ? 'bg-green-50 text-green-600' : 'bg-slate-100 text-slate-500'}`}>
-                        {mentor.is_open ? 'Buka' : 'Tutup'}
-                      </span>
                     </div>
 
-                    <div className="flex flex-wrap gap-1.5">
-                      {mentor.specialization?.split(',').slice(0, 3).map((tag, tIdx) => (
-                        <span key={tIdx} className="text-[9px] font-extrabold bg-bimbingin-beige text-bimbingin-dark px-2 py-1 rounded-lg uppercase">{tag.trim()}</span>
-                      ))}
-                    </div>
-
-                    <div className="flex items-center justify-between border-t border-slate-100 pt-3 mt-auto">
-                      <div>
-                        <p className="text-[9px] text-slate-400 font-extrabold uppercase">Tarif / Jam</p>
-                        <p className="text-sm font-extrabold text-slate-900">Rp {parseInt(mentor.hourly_rate || 0).toLocaleString('id-ID')}</p>
-                      </div>
+                    <div className="admin-card-actions">
                       <button
-                        onClick={() => handleRevoke(mentor.id)}
-                        title="Cabut verifikasi mentor ini"
-                        className="p-2 bg-red-50 text-red-500 hover:bg-red-100 rounded-lg transition-colors"
+                        type="button"
+                        onClick={() => { setTargetMentor(m); setActiveModal("revenue"); }}
+                        className="admin-icon-pill"
+                        title="Pendapatan Mentor"
                       >
-                        <PowerOff size={14} />
+                        Rp
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setTargetMentor(m); setActiveModal("activity"); }}
+                        className="admin-icon-pill"
+                        title="Aktivitas Mentor"
+                      >
+                        <BarChart3 size={17} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setTargetMentor(m); setActiveModal("biodata"); }}
+                        className="admin-icon-pill"
+                        title="Biodata Mentor"
+                      >
+                        <FileText size={17} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleRevoke(m.id)}
+                        className="admin-icon-pill !text-[#E02424] !border-[#E02424]/40 hover:!bg-[#E02424] hover:!text-white"
+                        title="Cabut Verifikasi"
+                      >
+                        <PowerOff size={16} />
                       </button>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  </article>
+                );
+              })}
+            </div>
+          )
+        )}
+
+        {/* TAB: PENDING */}
+        {tab === "pending" && (
+          pendingMentors.length === 0 ? (
+            <div className="bg-bimbingin-card border-[3px] border-bimbingin-dark rounded-[20px] p-12 text-center">
+              <p className="font-bold text-bimbingin-muted">Semua pendaftaran mentor telah diverifikasi!</p>
+            </div>
+          ) : (
+            <div className="mentor-grid animate-fade-in-up">
+              {pendingMentors.map((m) => {
+                const name = m.full_name_with_title || m.profiles?.full_name || "Calon Mentor";
+                return (
+                  <article key={m.id} className="mentor-card">
+                    <div className="mentor-card__main">
+                      <Avatar url={m.profiles?.avatar_url} name={name} size="md" className="mentor-avatar-md" />
+                      <div className="mentor-card__details">
+                        <h3 className="mentor-card__name truncate">{name}</h3>
+                        <p className="mentor-card__major truncate">{m.specialization}</p>
+                        <p className="text-xs font-semibold text-bimbingin-dark">
+                          {formatRupiah(m.hourly_rate)} / jam
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="admin-card-actions">
+                      <button
+                        type="button"
+                        onClick={() => { setTargetMentor(m); setActiveModal("pendingDetail"); }}
+                        className="admin-detail-pill"
+                      >
+                        Detail
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setTargetMentor(m); setActiveModal("confirmVerify"); }}
+                        className="admin-icon-pill"
+                        title="Verifikasi Mentor"
+                      >
+                        <Check size={18} />
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )
+        )}
+      </main>
+
+      {/* ==================== ADMIN BOTTOM NAV ==================== */}
+      <nav className="bottom-nav" aria-label="Navigasi Admin">
+        <div className="bottom-nav__track bottom-nav__track--admin">
+          <button type="button" onClick={() => navigate("/app/history")} className="nav-item">
+            <Clock size={24} />
+            <span>Aktivitas</span>
+          </button>
+
+          <button type="button" onClick={() => navigate("/app/chat")} className="nav-item nav-item--center">
+            <span className="center-fab">
+              <MessageCircle size={28} />
+            </span>
+          </button>
+
+          <button type="button" onClick={() => navigate("/admin")} className="nav-item active">
+            <Users size={24} />
+            <span>Mentor</span>
+          </button>
+        </div>
+      </nav>
+
+      {/* ==================== ADMIN MODALS (DARI DEMO) ==================== */}
+      {activeModal === "revenue" && targetMentor && targetStats && (
+        <Modal onClose={() => setActiveModal(null)} maxWidth="max-w-md">
+          <h3 className="font-display text-2xl text-center text-bimbingin-dark mb-1">MENTOR REVENUE</h3>
+          <p className="text-center text-sm text-bimbingin-muted mb-5">
+            {targetName} — {targetMentor.specialization}
+          </p>
+
+          <div className="relative w-52 h-52 mx-auto mb-6 flex items-center justify-center">
+            <svg viewBox="0 0 220 220" width="208" height="208">
+              <circle cx="110" cy="110" r="80" fill="none" stroke="#FF7F00" strokeWidth="28" strokeDasharray="340 503" strokeDashoffset="0" transform="rotate(-90 110 110)" />
+              <circle cx="110" cy="110" r="80" fill="none" stroke="#123F36" strokeWidth="28" strokeDasharray="113 503" strokeDashoffset="-340" transform="rotate(-90 110 110)" />
+              <circle cx="110" cy="110" r="80" fill="none" stroke="#AE935C" strokeWidth="28" strokeDasharray="50 503" strokeDashoffset="-453" transform="rotate(-90 110 110)" />
+            </svg>
+            <div className="absolute text-center flex flex-col">
+              <small className="text-xs text-bimbingin-muted">Total</small>
+              <strong className="font-display text-lg text-bimbingin-dark">{formatRupiah(targetStats.total)}</strong>
+            </div>
+          </div>
+
+          <ul className="flex flex-col gap-2">
+            <li className="flex items-center gap-3 p-3 bg-bimbingin-input rounded-xl text-sm">
+              <span className="w-4 h-4 rounded-full bg-[#FF7F00] shrink-0" />
+              <span>Pendapatan Bersih Mentor</span>
+              <strong className="ml-auto font-display text-base">{formatRupiah(targetStats.net)}</strong>
+            </li>
+            <li className="flex items-center gap-3 p-3 bg-bimbingin-input rounded-xl text-sm">
+              <span className="w-4 h-4 rounded-full bg-[#AE935C] shrink-0" />
+              <span>Biaya Layanan Platform (10%)</span>
+              <strong className="ml-auto font-display text-base">{formatRupiah(targetStats.tax)}</strong>
+            </li>
+          </ul>
+        </Modal>
+      )}
+
+      {activeModal === "activity" && targetMentor && targetStats && (
+        <Modal onClose={() => setActiveModal(null)} maxWidth="max-w-md">
+          <h3 className="font-display text-2xl text-center text-bimbingin-dark mb-1">MENTOR ACTIVITY</h3>
+          <p className="text-center text-sm text-bimbingin-muted mb-5">
+            {targetName} — {targetMentor.specialization}
+          </p>
+
+          <div className="grid grid-cols-3 gap-2 mb-5">
+            <div className="bg-bimbingin-input rounded-xl p-3 text-center">
+              <span className="block text-xs text-bimbingin-muted">Total Sesi</span>
+              <strong className="font-display text-xl text-bimbingin-dark">{targetStats.sessionCount}</strong>
+            </div>
+            <div className="bg-bimbingin-input rounded-xl p-3 text-center">
+              <span className="block text-xs text-bimbingin-muted">Rating</span>
+              <strong className="font-display text-xl text-bimbingin-dark">{targetMentor.rating || "4.9"} ★</strong>
+            </div>
+            <div className="bg-bimbingin-input rounded-xl p-3 text-center">
+              <span className="block text-xs text-bimbingin-muted">Status</span>
+              <strong className="font-display text-xl text-bimbingin-dark">{targetMentor.is_open ? "Buka" : "Tutup"}</strong>
+            </div>
+          </div>
+
+          <div className="h-36 p-3 bg-bimbingin-input rounded-xl grid grid-cols-7 gap-2 items-end mb-4">
+            {["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map((d, idx) => {
+              const pct = Math.max(12, Math.round((targetStats.countsByDay[idx] / targetStats.maxDay) * 100));
+              return (
+                <div key={d} className="h-full flex flex-col justify-end items-center gap-1">
+                  <div className="w-full max-w-[24px] bg-bimbingin-dark rounded-t-md" style={{ height: `${pct}%` }} />
+                  <span className="text-[11px] font-bold">{d}</span>
+                </div>
+              );
+            })}
+          </div>
+        </Modal>
+      )}
+
+      {(activeModal === "biodata" || activeModal === "pendingDetail") && targetMentor && (
+        <Modal onClose={() => setActiveModal(null)} maxWidth="max-w-md">
+          <h3 className="font-display text-2xl text-center text-bimbingin-dark mb-4">BIODATA MENTOR</h3>
+
+          <div className="flex items-center gap-4 mb-5">
+            <Avatar url={targetMentor.profiles?.avatar_url} name={targetName} size="lg" />
+            <div>
+              <h4 className="font-display text-xl text-bimbingin-dark">{targetName}</h4>
+              <p className="text-sm text-bimbingin-muted">{targetMentor.specialization}</p>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <div className="biodata-row">
+              <span>Asal Kampus</span>
+              <strong>{targetMentor.profiles?.university || "-"}</strong>
+            </div>
+            <div className="biodata-row">
+              <span>Email / No HP</span>
+              <strong>{targetMentor.profiles?.email || "-"} | {targetMentor.profiles?.phone || "-"}</strong>
+            </div>
+            <div className="biodata-row">
+              <span>Tarif / Jam</span>
+              <strong>{formatRupiah(targetMentor.hourly_rate)}</strong>
+            </div>
+            <div className="biodata-row">
+              <span>Bio</span>
+              <strong>{targetMentor.bio || "-"}</strong>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2 mt-4">
+            {targetMentor.ktp_url && (
+              <a
+                href={targetMentor.ktp_url}
+                target="_blank"
+                rel="noreferrer"
+                className="flex-1 flex items-center justify-center gap-2 text-xs font-bold bg-bimbingin-dark/10 text-bimbingin-dark px-4 py-2.5 rounded-xl hover:bg-bimbingin-dark/20"
+              >
+                <Eye size={15} /> Lihat KTP
+              </a>
+            )}
+            {targetMentor.certificate_url && (
+              <a
+                href={targetMentor.certificate_url}
+                target="_blank"
+                rel="noreferrer"
+                className="flex-1 flex items-center justify-center gap-2 text-xs font-bold bg-bimbingin-mustard/25 text-bimbingin-espresso px-4 py-2.5 rounded-xl hover:bg-bimbingin-mustard/40"
+              >
+                <Eye size={15} /> Lihat Sertifikat
+              </a>
             )}
           </div>
-        )}
-      </div>
+
+          {activeModal === "pendingDetail" && (
+            <div className="grid grid-cols-2 gap-3 mt-5">
+              <button
+                type="button"
+                onClick={() => handleReject(targetMentor.id)}
+                className="h-12 rounded-2xl bg-[#E02424] text-white flex items-center justify-center border-2 border-bimbingin-dark"
+                aria-label="Tolak Mentor"
+              >
+                <X size={24} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveModal("confirmVerify")}
+                className="h-12 rounded-2xl bg-bimbingin-beige text-bimbingin-dark flex items-center justify-center border-2 border-bimbingin-dark hover:bg-bimbingin-mustard"
+                aria-label="Setujui Mentor"
+              >
+                <Check size={24} />
+              </button>
+            </div>
+          )}
+        </Modal>
+      )}
+
+      {activeModal === "confirmVerify" && targetMentor && (
+        <Modal onClose={() => setActiveModal(null)} maxWidth="max-w-lg">
+          <div className="flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
+            <Avatar url={targetMentor.profiles?.avatar_url} name={targetName} size="xl" />
+            <div>
+              <h4 className="font-display text-2xl text-bimbingin-dark">{targetName}</h4>
+              <p className="text-sm font-semibold text-bimbingin-dark mb-1">{targetMentor.specialization}</p>
+              <p className="text-sm text-bimbingin-muted">
+                Anda yakin ingin menyetujui <strong>{targetName}</strong> sebagai mentor?
+              </p>
+            </div>
+          </div>
+          <div className="flex justify-end gap-3 mt-6">
+            <button
+              type="button"
+              onClick={() => setActiveModal(null)}
+              className="w-24 h-10 rounded-full bg-[#E02424] text-white font-bold border-2 border-bimbingin-dark flex items-center justify-center"
+              aria-label="Batal"
+            >
+              <X size={20} />
+            </button>
+            <button
+              type="button"
+              onClick={() => executeApprove(targetMentor.id)}
+              className="w-24 h-10 rounded-full bg-bimbingin-beige text-bimbingin-dark font-bold border-2 border-bimbingin-dark hover:bg-bimbingin-mustard flex items-center justify-center"
+              aria-label="Setujui"
+            >
+              <Check size={20} />
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {activeModal === "verifySuccess" && (
+        <Modal onClose={() => setActiveModal(null)} maxWidth="max-w-md">
+          <div className="py-6 flex flex-col items-center gap-4 text-center">
+            <div className="w-24 h-24 rounded-full bg-bimbingin-dark text-bimbingin-beige flex items-center justify-center">
+              <Check size={52} />
+            </div>
+            <p className="font-display text-2xl text-bimbingin-dark">Verifikasi Berhasil!</p>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }

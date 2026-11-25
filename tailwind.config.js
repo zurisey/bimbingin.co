@@ -8,14 +8,23 @@ export default {
     extend: {
       colors: {
         bimbingin: {
-          dark: '#1a4731',    // Hijau Gelap
-          teal: '#2c6e5e',    // Hijau Teal
-          mustard: '#c09344', // Kuning Mustard
-          beige: '#e6dac3',   // Krem
+          dark: '#123F36',
+          teal: '#0C2B25',
+          mustard: '#AE935C',
+          beige: '#E6DAC4',
+          card: '#E2D9C9',
+          panel: '#ECE2D0',
+          input: '#F2ECE2',
+          espresso: '#26231B',
+          charcoal: '#3F3B32',
+          muted: '#5C574D',
+          indigo: '#3E42A0',
+          selected: '#E8D84B',
         }
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
+        sans: ['DM Sans', 'system-ui', 'sans-serif'],
+        display: ['Orelega One', 'Georgia', 'serif'],
       },
     },
   },

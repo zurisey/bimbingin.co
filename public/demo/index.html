@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>bimbingin.id — Platform Mentoring Akademik Mahasiswa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,900;1,9..40,400&family=Orelega+One&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- BARU - Aplikasi demo berjalan di iframe, terpisah dari aplikasi React/Supabase. -->
+  <div id="app" class="app-shell">
+    <!-- ==================== SHARED TOP HEADER (APP SCREENS) ==================== -->
+    <header id="appHeader" class="top-header hidden" role="banner">
+      <div class="top-header__inner">
+        <div class="top-header__left">
+          <button type="button" id="btnOpenDrawer" class="icon-btn" aria-label="Buka menu navigasi" title="Menu">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+          </button>
+
+          <button type="button" id="btnToggleNotif" class="icon-btn notif-btn" aria-label="Notifikasi" title="Notifikasi">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+            </svg>
+            <span id="notifBadge" class="notif-dot">3</span>
+          </button>
+        </div>
+
+        <div id="headerCenterTitle" class="top-header__center hidden">
+          <h1 class="admin-brand-title">Panel Admin bimbingin.id</h1>
+        </div>
+
+        <button type="button" id="btnHeaderProfile" class="top-header__user" title="Lihat Profil">
+          <div class="user-meta">
+            <span id="headerUserName" class="user-meta__name">NAMA LENGKAP</span>
+            <span id="headerUserRole" class="user-meta__sub">Jurusan Abc | Mahasiswa</span>
+          </div>
+          <div class="user-avatar-sm">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+              <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
+            </svg>
+          </div>
+        </button>
+      </div>
+
+      <!-- Notification Popover -->
+      <div id="notifPopover" class="notif-popover hidden" role="dialog" aria-label="Daftar Notifikasi">
+        <div class="notif-popover__head">
+          <span>Notifikasi</span>
+          <button type="button" id="btnMarkAllRead" class="link-mini">Tandai dibaca</button>
+        </div>
+        <ul id="notifList" class="notif-list"></ul>
+      </div>
+    </header>
+
+    <!-- ==================== CHAT ROOM TOP HEADER ==================== -->
+    <header id="chatHeader" class="top-header top-header--chat hidden">
+      <div class="top-header__inner">
+        <div class="chat-header__mentor">
+          <button type="button" id="btnChatBack" class="icon-btn" aria-label="Kembali" title="Kembali">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+          <div class="chat-mentor-avatar">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
+              <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
+            </svg>
+          </div>
+          <div class="chat-mentor-info">
+            <span id="chatMentorName" class="chat-mentor-info__name">Nama Mentor S.Pd</span>
+            <span id="chatMentorMajor" class="chat-mentor-info__sub">Sastra Informatika | Mentor</span>
+          </div>
+        </div>
+
+        <div class="chat-header__actions">
+          <button type="button" id="btnStartVideoCall" class="icon-btn" title="Video Call Sesi">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
+              <path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/>
+            </svg>
+          </button>
+          <button type="button" id="btnChatInfo" class="icon-btn" title="Detail Sesi">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="16" x2="12" y2="12" />
+              <line x1="12" y1="8" x2="12.01" y2="8" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== SLIDE-OUT SIDEBAR DRAWER ==================== -->
+    <div id="drawerBackdrop" class="drawer-backdrop hidden"></div>
+    <aside id="sideDrawer" class="side-drawer" aria-hidden="true">
+      <div class="side-drawer__head">
+        <div class="brand-lockup">
+          <span class="brand-mark">b.</span>
+          <div>
+            <strong class="brand-title">bimbingin.id</strong>
+            <small class="brand-tagline">Mentoring Akademik Terpercaya</small>
+          </div>
+        </div>
+        <button type="button" id="btnCloseDrawer" class="icon-btn icon-btn--light" aria-label="Tutup menu">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="side-drawer__body">
+        <div class="drawer-section">
+          <p class="drawer-label">Navigasi Utama</p>
+          <button type="button" class="drawer-link" data-nav="beranda">Beranda</button>
+          <button type="button" class="drawer-link" data-nav="pencarian">Cari Mentor</button>
+          <button type="button" class="drawer-link" data-nav="chat">Ruang Chat Sesi</button>
+          <button type="button" class="drawer-link" data-nav="histori">Histori Sesi</button>
+          <button type="button" class="drawer-link" data-nav="profile">Profil Saya</button>
+        </div>
+
+        <div class="drawer-section">
+          <p class="drawer-label">Ganti Mode / Akses Cepat</p>
+          <button type="button" class="drawer-link drawer-link--accent" data-role-switch="mahasiswa">Mode Mahasiswa (Mentee)</button>
+          <button type="button" class="drawer-link drawer-link--accent" data-role-switch="mentor">Mode Mentor</button>
+          <button type="button" class="drawer-link drawer-link--accent" data-role-switch="admin">Panel Admin bimbingin.id</button>
+        </div>
+      </div>
+
+      <div class="side-drawer__foot">
+        <button type="button" id="btnResetDemo" class="btn-outline-sm">Reset Data Demo</button>
+        <button type="button" id="btnLogout" class="btn-danger-sm">Keluar Akun</button>
+      </div>
+    </aside>
+
+    <!-- ==================== MAIN CONTENT VIEWS ==================== -->
+    <main id="mainContent" class="main-container">
+
+      <!-- 1. SCREEN: AWALAN (WELCOME) -->
+      <section id="view-awalan" class="view view--auth active" aria-label="Halaman Awal">
+        <div class="welcome-card">
+          <div class="brand-emblem" aria-hidden="true">
+            <img src="logo.png" alt="" class="brand-emblem__img" />
+          </div>
+
+          <h1 class="welcome-title">bimbingin.id</h1>
+          <p class="welcome-subtitle">Temukan mentor akademik terbaik untuk skripsi, tugas akhir, dan pengembangan keahlianmu.</p>
+
+          <button type="button" id="btnGoLogin" class="btn-pill-primary btn-pill-primary--lg">Login</button>
+
+          <p class="auth-switch-text">
+            <span>Baru disini?</span>
+            <button type="button" id="btnOpenRoleChoice" class="link-indigo">daftar yuk!!</button>
+          </p>
+        </div>
+      </section>
+
+      <!-- 2. SCREEN: LOGIN -->
+      <section id="view-login" class="view view--auth hidden" aria-label="Halaman Login">
+        <div class="auth-card">
+          <div class="auth-card__header">
+            <h2>Masukkan email dan password</h2>
+          </div>
+
+          <form id="formLogin" class="auth-card__body" novalidate>
+            <div class="pill-field">
+              <input type="email" id="loginEmail" placeholder="contoh@email.com" required autocomplete="email" />
+              <span class="pill-field__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="2" y="4" width="20" height="16" rx="3"/>
+                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+                </svg>
+              </span>
+            </div>
+
+            <div class="pill-field">
+              <input type="password" id="loginPassword" placeholder="password" required autocomplete="current-password" />
+              <button type="button" class="pill-field__icon btn-toggle-pw" data-target="loginPassword" aria-label="Tampilkan atau sembunyikan password">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              </button>
+            </div>
+
+            <div class="auth-meta-row">
+              <button type="button" id="btnGoForgot" class="link-espresso">Lupa password?</button>
+            </div>
+
+            <button type="submit" class="btn-pill-primary">Login</button>
+
+            <!-- Quick Demo Role Fillers -->
+            <div class="demo-quick-bar">
+              <span>Isi cepat akun demo:</span>
+              <div class="demo-quick-pills">
+                <button type="button" class="chip-demo" data-demo-email="mahasiswa@bimbingin.id" data-demo-pass="123456">Mahasiswa</button>
+                <button type="button" class="chip-demo" data-demo-email="mentor@bimbingin.id" data-demo-pass="123456">Mentor</button>
+                <button type="button" class="chip-demo" data-demo-email="admin@bimbingin.id" data-demo-pass="admin123">Admin</button>
+              </div>
+            </div>
+
+            <p class="auth-switch-text auth-switch-text--compact">
+              <span>Baru disini?</span>
+              <button type="button" id="btnLoginToRegister" class="link-indigo">daftar yuk!!</button>
+            </p>
+          </form>
+        </div>
+      </section>
+
+      <!-- 3. SCREEN: LUPA PASSWORD -->
+      <section id="view-lupa-pw" class="view view--auth hidden" aria-label="Reset Password">
+        <div class="auth-card">
+          <div class="auth-card__header">
+            <h2>Reset password</h2>
+          </div>
+
+          <form id="formForgot" class="auth-card__body" novalidate>
+            <p class="auth-helper-desc">
+              Masukkan email yang terdaftar, dan kami akan mengirimkan tautan untuk mengatur ulang kata sandi kamu.
+            </p>
+
+            <div class="pill-field">
+              <input type="email" id="forgotEmail" placeholder="contoh@email.com" required />
+              <span class="pill-field__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="2" y="4" width="20" height="16" rx="3"/>
+                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+                </svg>
+              </span>
+            </div>
+
+            <button type="submit" class="btn-pill-primary">Kirim</button>
+
+            <p class="auth-switch-text auth-switch-text--compact">
+              <button type="button" class="link-espresso" data-nav="login">&larr; Kembali ke Login</button>
+            </p>
+          </form>
+        </div>
+      </section>
+
+      <!-- 4. SCREEN: DAFTAR MAHASISWA -->
+      <section id="view-daftar-mhs" class="view view--auth hidden" aria-label="Daftar Akun Mahasiswa">
+        <div class="auth-card">
+          <div class="auth-card__header">
+            <h2>Lengkapi data diri</h2>
+          </div>
+
+          <form id="formRegisterMhs" class="auth-card__body" novalidate>
+            <div class="pill-field">
+              <input type="text" id="regMhsName" placeholder="Nama Lengkap" required />
+              <span class="pill-field__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+                  <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
+                </svg>
+              </span>
+            </div>
+
+            <div class="pill-field">
+              <input type="email" id="regMhsEmail" placeholder="contoh@email.com" required />
+              <span class="pill-field__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="2" y="4" width="20" height="16" rx="3"/>
+                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+                </svg>
+              </span>
+            </div>
+
+            <div class="pill-field">
+              <input type="password" id="regMhsPassword" placeholder="Password" required />
+              <button type="button" class="pill-field__icon btn-toggle-pw" data-target="regMhsPassword" aria-label="Tampilkan password">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              </button>
+            </div>
+
+            <div class="pill-field">
+              <input type="tel" id="regMhsPhone" placeholder="No HP" required />
+              <span class="pill-field__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>
+                </svg>
+              </span>
+            </div>
+
+            <button type="submit" class="btn-pill-primary">Kirim</button>
+
+            <p class="auth-switch-text auth-switch-text--compact">
+              <span>Sudah punya akun?</span>
+              <button type="button" class="link-indigo" data-nav="login">Login disini</button>
+            </p>
+          </form>
+        </div>
+      </section>
+
+      <!-- 5. SCREEN: DAFTAR MENTOR (3 TAHAP) -->
+      <section id="view-daftar-mentor" class="view view--auth hidden" aria-label="Pendaftaran Mentor">
+        <div class="auth-card">
+          <div class="auth-card__header auth-card__header--compact">
+            <h2 id="mentorStepTitle">Lengkapi data diri</h2>
+            <div class="step-dots" aria-label="Tahapan Pendaftaran">
+              <span class="step-dot active" data-step-dot="1">1</span>
+              <span class="step-dot" data-step-dot="2">2</span>
+              <span class="step-dot" data-step-dot="3">3</span>
+            </div>
+          </div>
+
+          <form id="formRegisterMentor" class="auth-card__body" novalidate>
+            <!-- STEP 1: Data Diri -->
+            <div id="mentorStep1" class="mentor-step">
+              <div class="pill-field">
+                <input type="text" id="regMtrName" placeholder="Nama Lengkap (beserta gelar)" required />
+                <span class="pill-field__icon">
+                  <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+                    <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
+                  </svg>
+                </span>
+              </div>
+
+              <div class="pill-field">
+                <input type="email" id="regMtrEmail" placeholder="contoh@email.com" required />
+                <span class="pill-field__icon">
+                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="2" y="4" width="20" height="16" rx="3"/>
+                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+                  </svg>
+                </span>
+              </div>
+
+              <div class="pill-field">
+                <input type="password" id="regMtrPassword" placeholder="Password" required />
+                <button type="button" class="pill-field__icon btn-toggle-pw" data-target="regMtrPassword" aria-label="Tampilkan password">
+                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                  </svg>
+                </button>
+              </div>
+
+              <div class="pill-field">
+                <input type="tel" id="regMtrPhone" placeholder="No HP" required />
+                <span class="pill-field__icon">
+                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>
+                  </svg>
+                </span>
+              </div>
+
+              <button type="button" id="btnMentorNext1" class="btn-pill-primary">Lanjut</button>
+            </div>
+
+            <!-- STEP 2: Isi Berkas Akademik -->
+            <div id="mentorStep2" class="mentor-step hidden">
+              <label class="pill-field pill-field--file">
+                <span class="file-label-text" id="labelFileKtp">Upload KTP</span>
+                <input type="file" id="fileKtp" accept="image/*,.pdf" hidden />
+                <span class="pill-field__icon">
+                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                  </svg>
+                </span>
+              </label>
+
+              <label class="pill-field pill-field--file">
+                <span class="file-label-text" id="labelFileFoto">Foto Formal</span>
+                <input type="file" id="fileFoto" accept="image/*" hidden />
+                <span class="pill-field__icon">
+                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                  </svg>
+                </span>
+              </label>
+
+              <div class="pill-field">
+                <input type="text" id="regMtrCampus" placeholder="Ketikkan Asal Kampus" required />
+              </div>
+
+              <label class="pill-field pill-field--file">
+                <span class="file-label-text" id="labelFileIjazah">Ijazah</span>
+                <input type="file" id="fileIjazah" accept=".pdf,image/*" hidden />
+                <span class="pill-field__icon">
+                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                  </svg>
+                </span>
+              </label>
+
+              <label class="pill-field pill-field--file">
+                <span class="file-label-text" id="labelFileTranskrip">Transkrip Nilai</span>
+                <input type="file" id="fileTranskrip" accept=".pdf,image/*" hidden />
+                <span class="pill-field__icon">
+                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                  </svg>
+                </span>
+              </label>
+
+              <div class="step-btn-row">
+                <button type="button" id="btnMentorBack2" class="btn-pill-secondary">Kembali</button>
+                <button type="button" id="btnMentorNext2" class="btn-pill-primary">Lanjut</button>
+              </div>
+            </div>
+
+            <!-- STEP 3: Isi Berkas Keahlian & Tarif -->
+            <div id="mentorStep3" class="mentor-step hidden">
+              <label class="pill-field pill-field--file">
+                <span class="file-label-text" id="labelFileCv">CV</span>
+                <input type="file" id="fileCv" accept=".pdf,.doc,.docx" hidden />
+                <span class="pill-field__icon">
+                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                  </svg>
+                </span>
+              </label>
+
+              <div class="pill-field pill-field--select">
+                <select id="regMtrTopic" required>
+                  <option value="" disabled selected>Pilih Topik Keahlian</option>
+                  <option value="Sastra Informatika">Sastra Informatika</option>
+                  <option value="Pendidikan B. Inggris">Pendidikan B. Inggris</option>
+                  <option value="Teknik Sipil">Teknik Sipil</option>
+                  <option value="Arsitektur">Arsitektur</option>
+                  <option value="Sastra Akuntansi">Sastra Akuntansi</option>
+                  <option value="Sastra Geografi">Sastra Geografi</option>
+                  <option value="Sastra Biologi">Sastra Biologi</option>
+                  <option value="Sastra Mesin">Sastra Mesin</option>
+                </select>
+              </div>
+
+              <div class="pill-field">
+                <input type="url" id="regMtrLinkedin" placeholder="LinkedIn (https://linkedin.com/in/...)" />
+              </div>
+
+              <div class="pill-field">
+                <input type="text" id="regMtrBio" placeholder="Bio singkat & pengalaman akademik" required />
+              </div>
+
+              <div class="field-group-tarif">
+                <label for="regMtrRate" class="field-sublabel">Tarif PerSesi</label>
+                <div class="pill-field">
+                  <input type="text" id="regMtrRate" value="Rp. 49,999.00" required />
+                </div>
+              </div>
+
+              <div class="step-btn-row">
+                <button type="button" id="btnMentorBack3" class="btn-pill-secondary">Kembali</button>
+                <button type="submit" class="btn-pill-primary">Kirim</button>
+              </div>
+            </div>
+
+            <p class="auth-switch-text auth-switch-text--compact">
+              <button type="button" class="link-espresso" data-nav="login">&larr; Kembali ke Login</button>
+            </p>
+          </form>
+        </div>
+      </section>
+
+      <!-- 6. SCREEN: WAIT VERIFY (MENTOR MENUNGGU VERIFIKASI) -->
+      <section id="view-wait-verify" class="view hidden" aria-label="Menunggu Verifikasi Mentor">
+        <div class="wait-verify-wrap">
+          <div class="avatar-xl">
+            <svg viewBox="0 0 24 24" width="96" height="96" fill="currentColor">
+              <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
+            </svg>
+          </div>
+
+          <div class="verify-status-box">
+            <span>Menunggu verifikasi...</span>
+            <svg class="spin-slow" viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="#123F36" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+              <path d="M3 3v5h5"/>
+              <path d="M12 7v5l3 3"/>
+            </svg>
+          </div>
+
+          <p id="waitVerifyMessage" class="verify-desc">
+            Halo <strong>Mentor</strong>, Terima kasih telah mendaftar sebagai Mentor. Tim Bimbingin sedang memeriksa CV dan berkas akademismu. Proses ini biasanya memakan waktu 1×24 jam. Kami akan mengabarimu lewat email setelah akun aktif.
+          </p>
+
+          <div class="verify-actions">
+            <button type="button" class="btn-pill-primary" data-role-switch="admin">Buka Panel Admin untuk Verifikasi</button>
+            <button type="button" class="btn-pill-secondary" data-nav="awalan">Kembali ke Awalan</button>
+          </div>
+        </div>
+        <div class="bottom-solid-strip"></div>
+      </section>
+
+      <!-- 7. SCREEN: BERANDA (HOME DASHBOARD) -->
+      <section id="view-beranda" class="view view--app hidden" aria-label="Beranda">
+        <div class="stats-row">
+          <div class="stat-card" id="cardStatHistori" role="button" tabindex="0">
+            <span class="stat-card__label">Jumlah Histori Sesi</span>
+            <div class="stat-card__bottom">
+              <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="#123F36" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                <path d="M3 3v5h5"/>
+                <path d="M12 7v5l3 3"/>
+              </svg>
+              <span id="statSessionCount" class="stat-card__num">67</span>
+            </div>
+          </div>
+
+          <div class="stat-card" id="cardStatKupon" role="button" tabindex="0">
+            <span class="stat-card__label">Jumlah Kuponmu</span>
+            <div class="stat-card__bottom">
+              <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="#123F36" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/>
+                <path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/>
+              </svg>
+              <span id="statCouponCount" class="stat-card__num">14</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="promo-banner">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="#AE935C" aria-hidden="true">
+            <path d="M12 2l2.4 7.4h7.6l-6.2 4.5 2.4 7.4-6.2-4.5-6.2 4.5 2.4-7.4-6.2-4.5h7.6z"/>
+          </svg>
+          <h2>PROMO SESI DENGAN MENTOR PILIHAN</h2>
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="#AE935C" aria-hidden="true">
+            <path d="M12 2l2.4 7.4h7.6l-6.2 4.5 2.4 7.4-6.2-4.5-6.2 4.5 2.4-7.4-6.2-4.5h7.6z"/>
+          </svg>
+        </div>
+
+        <div id="promoMentorGrid" class="mentor-grid"></div>
+      </section>
+
+      <!-- 8. SCREEN: PENCARIAN MENTOR -->
+      <section id="view-pencarian" class="view view--app hidden" aria-label="Pencarian Mentor">
+        <div class="search-toolbar">
+          <div class="search-pill">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#123F36" stroke-width="2.4" stroke-linecap="round">
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input type="search" id="searchMentorInput" placeholder="Cari nama mentor, jurusan, atau topik..." />
+            <button type="button" id="btnClearSearch" class="icon-btn-xs hidden" aria-label="Hapus pencarian">&times;</button>
+          </div>
+
+          <button type="button" id="btnToggleFilter" class="filter-circle-btn" aria-label="Filter media sesi" title="Filter Media">
+            <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#123F36" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="7" y1="9" x2="17" y2="9"/>
+              <line x1="9" y1="12" x2="15" y2="12"/>
+              <line x1="11" y1="15" x2="13" y2="15"/>
+            </svg>
+          </button>
+        </div>
+
+        <div id="filterChipsBar" class="filter-chips-bar">
+          <button type="button" class="filter-chip active" data-media="ALL">Semua</button>
+          <button type="button" class="filter-chip" data-media="Chat only">Chat only</button>
+          <button type="button" class="filter-chip" data-media="Video call">Video call</button>
+          <button type="button" class="filter-chip" data-media="Voice call">Voice call</button>
+          <button type="button" class="filter-chip" data-media="All media">All media</button>
+        </div>
+
+        <div id="searchMentorGrid" class="mentor-grid"></div>
+      </section>
+
+      <!-- 9. SCREEN: SELECT (DETAIL MENTOR) -->
+      <section id="view-select" class="view view--app hidden" aria-label="Detail Mentor">
+        <div class="detail-mentor-card">
+          <button type="button" class="back-pill-btn" data-nav="pencarian">&larr; Kembali</button>
+
+          <div class="detail-mentor-card__content">
+            <div class="avatar-lg">
+              <svg viewBox="0 0 24 24" width="104" height="104" fill="currentColor">
+                <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
+              </svg>
+            </div>
+
+            <div class="detail-mentor-card__info">
+              <div class="detail-title-row">
+                <h2 id="selectMentorName">Nama Mentor S.Pd</h2>
+                <span id="selectMentorMedia" class="media-badge">Chat only</span>
+              </div>
+              <p id="selectMentorMajor" class="detail-major">Sastra Informatika</p>
+              <p id="selectMentorBio" class="detail-bio">Berpengalaman membimbing mahasiswa dalam penyusunan tugas akhir, metodologi penelitian, dan analisis akademik terstruktur.</p>
+              <div class="detail-rating-row">
+                <span class="stars-row">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+                <span id="selectMentorRatingText" class="rating-caption">4.9 (42 ulasan)</span>
+              </div>
+              <p id="selectMentorPrice" class="detail-price">Rp. 49,999,00</p>
+            </div>
+          </div>
+
+          <div class="detail-mentor-card__footer">
+            <button type="button" id="btnGoPilihSesi" class="btn-action-emerald">Pilih sesi</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 10. SCREEN: PILIH SESI (JADWAL MINGGUAN) -->
+      <section id="view-pilih-sesi" class="view view--app hidden" aria-label="Pilih Jadwal Sesi">
+        <div class="schedule-board">
+          <div class="schedule-board__header">
+            <button type="button" class="back-pill-btn back-pill-btn--light" data-nav="select">&larr; Kembali</button>
+            <h2>Pilih Sesi</h2>
+            <span id="selectedSlotBadge" class="slot-summary-pill">1 Sesi dipilih</span>
+          </div>
+
+          <div id="scheduleGrid" class="schedule-grid"></div>
+
+          <div class="schedule-board__footer">
+            <div class="schedule-legend">
+              <span class="legend-pill legend-pill--selected">Pilih</span>
+              <span class="legend-pill legend-pill--booked">Habis</span>
+              <span class="legend-pill legend-pill--available">Tersedia</span>
+            </div>
+
+            <button type="button" id="btnConfirmSchedule" class="btn-action-emerald btn-action-emerald--pill">Lanjut</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 11. SCREEN: CONFIRM (KONFIRMASI PEMESANAN) -->
+      <section id="view-confirm" class="view view--app hidden" aria-label="Konfirmasi Sesi">
+        <div class="detail-mentor-card">
+          <button type="button" class="back-pill-btn" data-nav="pilih-sesi">&larr; Ubah Jadwal</button>
+
+          <div class="detail-mentor-card__content">
+            <div class="avatar-lg">
+              <svg viewBox="0 0 24 24" width="104" height="104" fill="currentColor">
+                <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
+              </svg>
+            </div>
+
+            <div class="detail-mentor-card__info">
+              <h2 id="confirmMentorName">Nama Mentor S.Pd</h2>
+              <p id="confirmMentorMajor" class="detail-major">Sastra Informatika</p>
+              <p id="confirmSessionSummary" class="confirm-session-tag">1 Sesi - Minggu, 11.00</p>
+
+              <label class="coupon-toggle-box">
+                <input type="checkbox" id="chkUseCoupon" />
+                <span>Gunakan 1 Kupon Diskon (-Rp. 10,000,00)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="detail-mentor-card__footer detail-mentor-card__footer--checkout">
+            <span id="confirmTotalPrice" class="checkout-price">Rp. 49,999,00</span>
+            <button type="button" id="btnGoCheckout" class="btn-action-emerald btn-action-emerald--pill">Lanjut</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 12. SCREEN: LAMAN CHECKOUT -->
+      <section id="view-checkout" class="view view--app hidden" aria-label="Metode Pembayaran">
+        <div class="checkout-card">
+          <div class="checkout-card__top">
+            <button type="button" class="back-pill-btn" data-nav="confirm">&larr; Kembali</button>
+            <h2>Pilih Metode Pembayaran</h2>
+          </div>
+
+          <div class="payment-list" role="radiogroup" aria-label="Metode Pembayaran">
+            <label class="payment-option selected" data-method="Dana">
+              <div class="payment-option__left">
+                <span class="pay-logo pay-logo--dana">DANA</span>
+                <span class="pay-name">Dana</span>
+              </div>
+              <input type="radio" name="paymentMethod" value="Dana" checked />
+              <span class="radio-circle"></span>
+            </label>
+
+            <label class="payment-option" data-method="Shopee pay">
+              <div class="payment-option__left">
+                <span class="pay-logo pay-logo--shopee">S</span>
+                <span class="pay-name">Shopee pay</span>
+              </div>
+              <input type="radio" name="paymentMethod" value="Shopee pay" />
+              <span class="radio-circle"></span>
+            </label>
+
+            <label class="payment-option" data-method="QRIS">
+              <div class="payment-option__left">
+                <span class="pay-logo pay-logo--qris">QRIS</span>
+                <span class="pay-name">QRIS</span>
+              </div>
+              <input type="radio" name="paymentMethod" value="QRIS" />
+              <span class="radio-circle"></span>
+            </label>
+
+            <label class="payment-option" data-method="Gopay">
+              <div class="payment-option__left">
+                <span class="pay-logo pay-logo--gopay">GP</span>
+                <span class="pay-name">Gopay</span>
+              </div>
+              <input type="radio" name="paymentMethod" value="Gopay" />
+              <span class="radio-circle"></span>
+            </label>
+
+            <label class="payment-option" id="optionBankTrigger" data-method="Bank">
+              <div class="payment-option__left">
+                <span class="pay-logo pay-logo--bank">$</span>
+                <div>
+                  <span class="pay-name">Bank</span>
+                  <small id="selectedBankSub" class="pay-subtext">Pilih bank transfer</small>
+                </div>
+              </div>
+              <input type="radio" name="paymentMethod" value="Bank" />
+              <span class="chevron-right">&rsaquo;</span>
+            </label>
+          </div>
+
+          <div class="checkout-card__footer">
+            <span id="checkoutTotalPrice" class="checkout-price">Rp. 49,999,00</span>
+            <button type="button" id="btnPayNow" class="btn-action-emerald btn-action-emerald--pill">Bayar</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 13. SCREEN: PAYMENT STATUS (MENUNGGU / BERHASIL / GAGAL) -->
+      <section id="view-payment-status" class="view view--app hidden" aria-label="Status Pembayaran">
+        <div class="status-center-box">
+          <!-- State: Processing -->
+          <div id="payStateProcessing" class="pay-state">
+            <div class="status-icon-wrap">
+              <svg class="spin-slow" viewBox="0 0 24 24" width="76" height="76" fill="none" stroke="#123F36" stroke-width="2.3" stroke-linecap="round">
+                <path d="M5 22h14"/><path d="M5 2h14"/>
+                <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/>
+                <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/>
+              </svg>
+            </div>
+            <h2 class="status-heading">Pembayaran sedang diproses...</h2>
+            <p class="status-sub">Mohon tunggu sebentar, sistem sedang memverifikasi transaksimu.</p>
+            <div class="status-demo-controls">
+              <button type="button" id="btnForcePayFail" class="btn-outline-sm">Simulasikan Gagal</button>
+            </div>
+          </div>
+
+          <!-- State: Success -->
+          <div id="payStateSuccess" class="pay-state hidden">
+            <div class="status-icon-wrap status-icon-wrap--success">
+              <svg viewBox="0 0 24 24" width="84" height="84" fill="none" stroke="#123F36" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="8 12.5 11 15.5 16.5 9.5"/>
+              </svg>
+            </div>
+            <h2 class="status-heading">Pembayaran berhasil!</h2>
+            <p id="paySuccessDetail" class="status-sub">Sesi mentoringmu sudah terjadwal dan siap dimulai.</p>
+            <div class="verify-actions">
+              <button type="button" id="btnOpenActiveChatAfterPay" class="btn-action-emerald btn-action-emerald--pill">Masuk Ruang Chat</button>
+              <button type="button" class="btn-pill-secondary" data-nav="histori">Lihat Histori Sesi</button>
+            </div>
+          </div>
+
+          <!-- State: Failed -->
+          <div id="payStateFailed" class="pay-state hidden">
+            <div class="status-icon-wrap status-icon-wrap--failed">
+              <svg viewBox="0 0 24 24" width="84" height="84" fill="none" stroke="#D92D20" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="15" y1="9" x2="9" y2="15"/>
+                <line x1="9" y1="9" x2="15" y2="15"/>
+              </svg>
+            </div>
+            <h2 class="status-heading">Pembayaran gagal!</h2>
+            <p class="status-sub">Transaksi dibatalkan atau waktu pembayaran habis. Silakan coba lagi.</p>
+            <div class="verify-actions">
+              <button type="button" class="btn-action-emerald btn-action-emerald--pill" data-nav="checkout">Coba Bayar Lagi</button>
+              <button type="button" class="btn-pill-secondary" data-nav="beranda">Ke Beranda</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 14. SCREEN: HISTORI SESI & BELUM ADA SESI -->
+      <section id="view-histori" class="view view--app hidden" aria-label="Histori Sesi">
+        <div class="section-top-bar">
+          <h2 class="section-heading-serif">Histori Sesi Mentoring</h2>
+          <button type="button" id="btnToggleEmptyHistory" class="btn-outline-sm">Pratinjau "Belum Ada Sesi"</button>
+        </div>
+
+        <div id="historyListContainer" class="history-stack"></div>
+
+        <!-- Empty State: Belum Ada Sesi -->
+        <div id="emptySessionState" class="empty-session-box hidden">
+          <div class="empty-illustration" aria-hidden="true">
+            <svg viewBox="0 0 260 210" width="230" height="186">
+              <circle cx="130" cy="105" r="82" fill="#AE935C" opacity="0.24"/>
+              <rect x="70" y="54" width="120" height="96" rx="18" fill="#123F36"/>
+              <rect x="84" y="70" width="92" height="12" rx="6" fill="#E6DAC4" opacity="0.85"/>
+              <rect x="84" y="92" width="66" height="10" rx="5" fill="#AE935C"/>
+              <circle cx="176" cy="144" r="28" fill="#E6DAC4" stroke="#123F36" stroke-width="5"/>
+              <path d="M176 132 v14 M176 154 h.01" stroke="#123F36" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <button type="button" class="btn-pill-primary btn-pill-primary--wide" data-nav="pencarian">Belum Ada Sesi</button>
+          <p class="empty-caption">Kamu belum memiliki sesi aktif. Klik tombol di atas untuk mencari mentor pilihanmu!</p>
+        </div>
+      </section>
+
+      <!-- 15. SCREEN: CHAT ROOM (3 STATE: AKTIF / BELUM MULAI / RIWAYAT SELESAI) -->
+      <section id="view-chat" class="view view--chat hidden" aria-label="Ruang Chat Sesi">
+        <div class="chat-mode-switcher">
+          <button type="button" class="chat-mode-btn active" data-chat-mode="active">Sesi Aktif</button>
+          <button type="button" class="chat-mode-btn" data-chat-mode="not-started">Belum Mulai Sesi</button>
+          <button type="button" class="chat-mode-btn" data-chat-mode="finished">Riwayat Selesai</button>
+        </div>
+
+        <!-- Chat State A: Active Session -->
+        <div id="chatBodyActive" class="chat-stage">
+          <div id="chatMessagesList" class="chat-messages"></div>
+
+          <form id="formSendMessage" class="chat-composer">
+            <div class="chat-input-pill">
+              <button type="button" id="btnChatAttach" class="chat-tool-btn" title="Lampirkan Catatan">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+                </svg>
+              </button>
+              <input type="text" id="chatMessageInput" placeholder="Ketik Pesan..." autocomplete="off" />
+              <button type="submit" class="chat-send-btn" aria-label="Kirim pesan" title="Kirim">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                  <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+                </svg>
+              </button>
+            </div>
+            <button type="button" id="btnVoiceNote" class="mic-circle-btn" aria-label="Kirim Pesan Suara" title="Rekam Voice Note">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
+                <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z"/>
+              </svg>
+            </button>
+          </form>
+        </div>
+
+        <!-- Chat State B: Sesi Belum Dimulai -->
+        <div id="chatBodyNotStarted" class="chat-stage hidden">
+          <div class="empty-illustration empty-illustration--compact">
+            <svg viewBox="0 0 260 200" width="210" height="162">
+              <circle cx="130" cy="100" r="76" fill="#AE935C" opacity="0.25"/>
+              <circle cx="130" cy="100" r="52" fill="#123F36"/>
+              <polyline points="130 72 130 100 150 112" fill="none" stroke="#E6DAC4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <button type="button" id="btnSimulateSessionStart" class="btn-pill-primary btn-pill-primary--wide">Sesi belum dimulai</button>
+          <p class="empty-caption">Klik pill di atas untuk mensimulasikan sesi dimulai.</p>
+
+          <div class="chat-composer chat-composer--disabled">
+            <div class="chat-input-pill">
+              <span class="disabled-placeholder">tunggu sesi dimulai yaa....</span>
+            </div>
+            <div class="mic-circle-btn mic-circle-btn--muted">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
+                <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chat State C: Selesai Sesi / Riwayat Chat -->
+        <div id="chatBodyFinished" class="chat-stage hidden">
+          <div id="chatArchiveList" class="chat-messages"></div>
+          <div class="session-ended-pill">Sesi sudah selesai</div>
+        </div>
+      </section>
+
+      <!-- 16. SCREEN: PROFILE MENTOR / USER -->
+      <section id="view-profile" class="view view--app hidden" aria-label="Profil Pengguna">
+        <div class="profile-container">
+          <div class="avatar-xl">
+            <svg viewBox="0 0 24 24" width="96" height="96" fill="currentColor">
+              <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
+            </svg>
+          </div>
+
+          <div id="profileReadView" class="profile-details-card">
+            <div class="profile-name-row">
+              <h2 id="profileDisplayName">Nama Mentor S.Pd</h2>
+              <button type="button" id="btnEditProfile" class="icon-btn" title="Edit Profil" aria-label="Edit Profil">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#123F36" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                </svg>
+              </button>
+            </div>
+            <p id="profileDisplayFaculty" class="profile-line">Fakultas Ilmu Pendidikan | Sastra Informatika</p>
+            <p id="profileDisplayId" class="profile-line profile-line--muted">NIDN / NIM: 0014089201</p>
+            <p id="profileDisplayBio" class="profile-bio-text">Dosen & Mentor Akademik aktif yang berfokus pada bimbingan metodologi penelitian dan rekayasa perangkat lunak.</p>
+            <div class="profile-skill-pill" id="profileDisplaySkill">Keahlian: Sastra Informatika, Metodologi Skripsi</div>
+          </div>
+
+          <form id="profileEditForm" class="profile-details-card hidden">
+            <h3>Edit Data Profil</h3>
+            <div class="pill-field pill-field--sm">
+              <input type="text" id="editProfName" placeholder="Nama Lengkap" required />
+            </div>
+            <div class="pill-field pill-field--sm">
+              <input type="text" id="editProfFaculty" placeholder="Fakultas | Program Studi" required />
+            </div>
+            <div class="pill-field pill-field--sm">
+              <input type="text" id="editProfId" placeholder="NIDN / NIM" required />
+            </div>
+            <div class="pill-field pill-field--sm">
+              <input type="text" id="editProfBio" placeholder="Bio singkat" required />
+            </div>
+            <div class="pill-field pill-field--sm">
+              <input type="text" id="editProfSkill" placeholder="Keahlian utama" required />
+            </div>
+            <div class="step-btn-row">
+              <button type="button" id="btnCancelEditProfile" class="btn-pill-secondary">Batal</button>
+              <button type="submit" class="btn-pill-primary">Simpan</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- 17. SCREEN: ADMIN PANEL (MENTOR TERVERIFIKASI & MENUNGGU VERIFIKASI) -->
+      <section id="view-admin" class="view view--app hidden" aria-label="Panel Admin bimbingin.id">
+        <div class="admin-tabs-row">
+          <button type="button" id="tabAdminVerified" class="admin-pill-tab active">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+              <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+            </svg>
+            <span>Mentor Terverifikasi</span>
+            <span id="countVerifiedBadge" class="admin-count-badge">6</span>
+          </button>
+
+          <button type="button" id="tabAdminPending" class="admin-pill-tab">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+              <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+            </svg>
+            <span>Menunggu Verifikasi</span>
+            <span id="countPendingBadge" class="admin-count-badge admin-count-badge--warn">5</span>
+          </button>
+        </div>
+
+        <div id="adminMentorGrid" class="mentor-grid"></div>
+      </section>
+
+    </main>
+
+    <!-- ==================== SHARED BOTTOM FLOATING NAVIGATION DOCK ==================== -->
+    <nav id="bottomNav" class="bottom-nav hidden" aria-label="Navigasi Bawah">
+      <div id="bottomNavStandard" class="bottom-nav__track">
+        <button type="button" class="nav-item active" data-nav="beranda" aria-label="Beranda" title="Beranda">
+          <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+            <polyline points="9 22 9 12 15 12 15 22"/>
+          </svg>
+          <span>Beranda</span>
+        </button>
+
+        <button type="button" class="nav-item" data-nav="pencarian" aria-label="Pencarian" title="Pencarian">
+          <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <span>Cari</span>
+        </button>
+
+        <button type="button" class="nav-item nav-item--center" data-nav="chat" aria-label="Chat Sesi" title="Ruang Chat">
+          <span class="center-fab">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="#123F36">
+              <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/>
+            </svg>
+          </span>
+        </button>
+
+        <button type="button" class="nav-item" data-nav="histori" aria-label="Histori" title="Histori Sesi">
+          <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+            <path d="M12 7v5l3 3"/>
+          </svg>
+          <span>Histori</span>
+        </button>
+
+        <button type="button" class="nav-item" data-nav="profile" aria-label="Profil" title="Profil">
+          <svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor">
+            <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
+          </svg>
+          <span>Profil</span>
+        </button>
+      </div>
+
+      <!-- Admin Bottom Bar Variant -->
+      <div id="bottomNavAdmin" class="bottom-nav__track bottom-nav__track--admin hidden">
+        <button type="button" class="nav-item" data-nav="histori" aria-label="Log Aktivitas" title="Log Sesi">
+          <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+            <path d="M12 7v5l3 3"/>
+          </svg>
+          <span>Aktivitas</span>
+        </button>
+
+        <button type="button" class="nav-item nav-item--center" data-nav="chat" aria-label="Support Chat" title="Pusat Bantuan">
+          <span class="center-fab">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="#123F36">
+              <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/>
+            </svg>
+          </span>
+        </button>
+
+        <button type="button" class="nav-item active" data-nav="admin" aria-label="Kelola Mentor" title="Kelola Mentor">
+          <svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor">
+            <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+          </svg>
+          <span>Mentor</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- ==================== MODALS & POPUPS ==================== -->
+    <div id="modalOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true">
+      <!-- Role Choice Modal ("daftar yuk!!") -->
+      <div id="modalRoleChoice" class="modal-card modal-card--sm hidden">
+        <button type="button" class="modal-close-btn" data-close-modal>&times;</button>
+        <h3 class="modal-title-serif">Daftar Sebagai Apa?</h3>
+        <p class="modal-desc">Pilih peranmu untuk mulai menggunakan bimbingin.id</p>
+        <div class="role-choice-grid">
+          <button type="button" id="btnChooseRoleMhs" class="role-choice-card">
+            <strong>Mahasiswa (Mentee)</strong>
+            <span>Cari mentor, atur jadwal sesi, dan konsultasi tugas akhir.</span>
+          </button>
+          <button type="button" id="btnChooseRoleMentor" class="role-choice-card">
+            <strong>Mentor Akademik</strong>
+            <span>Bagikan keahlianmu, kelola jadwal, dan dapatkan penghasilan.</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bank Selection Popup ("pop up bank") -->
+      <div id="modalBankPopup" class="modal-card modal-card--md hidden">
+        <div class="bank-popup-head">
+          <button type="button" class="icon-btn" data-close-modal aria-label="Tutup">&larr;</button>
+          <div class="bank-popup-title">
+            <span class="pay-logo pay-logo--bank">$</span>
+            <h3>Bank</h3>
+          </div>
+          <button type="button" class="icon-btn" data-close-modal aria-label="Tutup">&times;</button>
+        </div>
+
+        <div id="bankOptionsList" class="bank-options-list">
+          <label class="bank-row"><span>Bank Mandiri</span><input type="radio" name="bankChoice" value="Bank Mandiri" checked /><span class="radio-circle"></span></label>
+          <label class="bank-row"><span>Bank Tabungan Negara</span><input type="radio" name="bankChoice" value="Bank Tabungan Negara" /><span class="radio-circle"></span></label>
+          <label class="bank-row"><span>Bank Central Asia</span><input type="radio" name="bankChoice" value="Bank Central Asia" /><span class="radio-circle"></span></label>
+          <label class="bank-row"><span>Bank Jabar</span><input type="radio" name="bankChoice" value="Bank Jabar" /><span class="radio-circle"></span></label>
+          <label class="bank-row"><span>Bank Jateng</span><input type="radio" name="bankChoice" value="Bank Jateng" /><span class="radio-circle"></span></label>
+          <label class="bank-row"><span>Bank Rakyat Indonesia</span><input type="radio" name="bankChoice" value="Bank Rakyat Indonesia" /><span class="radio-circle"></span></label>
+          <label class="bank-row"><span>Seabank</span><input type="radio" name="bankChoice" value="Seabank" /><span class="radio-circle"></span></label>
+        </div>
+
+        <button type="button" id="btnConfirmBank" class="btn-pill-primary btn-pill-primary--full">Pilih Bank</button>
+      </div>
+
+      <!-- Admin Modal 1: MENTOR REVENUE -->
+      <div id="modalMentorRevenue" class="modal-card modal-card--md hidden">
+        <button type="button" class="modal-close-btn" data-close-modal>&times;</button>
+        <h3 class="modal-title-serif">MENTOR REVENUE</h3>
+        <p id="revMentorSubtitle" class="modal-subtitle">Nama Mentor S.Pd — Sastra Informatika</p>
+
+        <div class="donut-chart-wrap">
+          <svg viewBox="0 0 220 220" width="210" height="210" class="donut-svg">
+            <circle cx="110" cy="110" r="80" fill="none" stroke="#FF7F00" stroke-width="28" stroke-dasharray="310 503" stroke-dashoffset="0" transform="rotate(-90 110 110)"/>
+            <circle cx="110" cy="110" r="80" fill="none" stroke="#123F36" stroke-width="28" stroke-dasharray="140 503" stroke-dashoffset="-310" transform="rotate(-90 110 110)"/>
+            <circle cx="110" cy="110" r="80" fill="none" stroke="#AE935C" stroke-width="28" stroke-dasharray="53 503" stroke-dashoffset="-450" transform="rotate(-90 110 110)"/>
+          </svg>
+          <div class="donut-center-label">
+            <small>Total</small>
+            <strong id="revTotalAmount">Rp 4.250.000</strong>
+          </div>
+        </div>
+
+        <ul class="revenue-legend-list">
+          <li>
+            <span class="legend-dot" style="background:#FF7F00"></span>
+            <span>Akumulasi tersisa</span>
+            <strong id="revRemaining">Rp 2.620.000</strong>
+          </li>
+          <li>
+            <span class="legend-dot" style="background:#123F36"></span>
+            <span>Diambil</span>
+            <strong id="revWithdrawn">Rp 1.180.000</strong>
+          </li>
+          <li>
+            <span class="legend-dot" style="background:#AE935C"></span>
+            <span>Pajak Aplikasi (10%)</span>
+            <strong id="revTax">Rp 450.000</strong>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Admin Modal 2: BIODATA MENTOR -->
+      <div id="modalMentorBiodata" class="modal-card modal-card--md hidden">
+        <button type="button" class="modal-close-btn" data-close-modal>&times;</button>
+        <h3 class="modal-title-serif">BIODATA MENTOR</h3>
+
+        <div class="modal-mentor-header">
+          <div class="avatar-md">
+            <svg viewBox="0 0 24 24" width="54" height="54" fill="currentColor">
+              <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
+            </svg>
+          </div>
+          <div>
+            <h4 id="bioModalName">Nama Mentor S.Pd</h4>
+            <p id="bioModalMajor">Sastra Informatika</p>
+          </div>
+        </div>
+
+        <div id="bioModalFields" class="biodata-grid"></div>
+      </div>
+
+      <!-- Admin Modal 3: MENTOR ACTIVITY -->
+      <div id="modalMentorActivity" class="modal-card modal-card--md hidden">
+        <button type="button" class="modal-close-btn" data-close-modal>&times;</button>
+        <h3 class="modal-title-serif">MENTOR ACTIVITY</h3>
+        <p id="actModalSubtitle" class="modal-subtitle">Nama Mentor S.Pd — Sastra Informatika</p>
+
+        <div class="activity-kpi-row">
+          <div class="activity-kpi">
+            <span>Total Sesi</span>
+            <strong id="actTotalSessions">84</strong>
+          </div>
+          <div class="activity-kpi">
+            <span>Rating</span>
+            <strong id="actRating">4.95 ★</strong>
+          </div>
+          <div class="activity-kpi">
+            <span>Kehadiran</span>
+            <strong>99%</strong>
+          </div>
+        </div>
+
+        <div class="activity-bars" aria-label="Grafik Aktivitas Mingguan">
+          <div class="bar-col"><div class="bar-fill" style="height:65%"></div><span>Sen</span></div>
+          <div class="bar-col"><div class="bar-fill" style="height:85%"></div><span>Sel</span></div>
+          <div class="bar-col"><div class="bar-fill" style="height:45%"></div><span>Rab</span></div>
+          <div class="bar-col"><div class="bar-fill" style="height:92%"></div><span>Kam</span></div>
+          <div class="bar-col"><div class="bar-fill" style="height:75%"></div><span>Jum</span></div>
+          <div class="bar-col"><div class="bar-fill" style="height:55%"></div><span>Sab</span></div>
+          <div class="bar-col"><div class="bar-fill" style="height:80%"></div><span>Min</span></div>
+        </div>
+
+        <div id="actLogsList" class="activity-logs"></div>
+      </div>
+
+      <!-- Admin Modal 4: DETAIL MENTOR MENUNGGU VERIFIKASI -->
+      <div id="modalPendingDetail" class="modal-card modal-card--md hidden">
+        <button type="button" class="modal-close-btn" data-close-modal>&times;</button>
+        <h3 class="modal-title-serif">BIODATA MENTOR</h3>
+
+        <div class="modal-mentor-header">
+          <div class="avatar-md">
+            <svg viewBox="0 0 24 24" width="54" height="54" fill="currentColor">
+              <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
+            </svg>
+          </div>
+          <div>
+            <h4 id="pendDetailName">Nama Mentor S.Pd</h4>
+            <p id="pendDetailMajor">Sastra Informatika</p>
+          </div>
+        </div>
+
+        <div id="pendDetailFields" class="biodata-grid"></div>
+
+        <div class="verify-decision-row">
+          <button type="button" id="btnPendingReject" class="decision-btn decision-btn--reject" aria-label="Tolak Mentor" title="Tolak">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="white" stroke-width="2.8" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+          <button type="button" id="btnPendingApprove" class="decision-btn decision-btn--approve" aria-label="Setujui Mentor" title="Setujui">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="#123F36" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Admin Modal 5: KONFIRMASI VERIFIKASI -->
+      <div id="modalConfirmVerify" class="modal-card modal-card--wide hidden">
+        <div class="confirm-overlap-body">
+          <div class="avatar-lg avatar-lg--compact">
+            <svg viewBox="0 0 24 24" width="76" height="76" fill="currentColor">
+              <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
+            </svg>
+          </div>
+          <div class="confirm-overlap-text">
+            <h4 id="confirmVerifyName">Nama Mentor S.Pd</h4>
+            <p id="confirmVerifyMajor" class="major-sub">Sastra Informatika</p>
+            <p id="confirmVerifyQuestion" class="confirm-question">anda yakin ingin menyetujui [nama] sebagai mentor?</p>
+          </div>
+        </div>
+        <div class="confirm-overlap-actions">
+          <button type="button" id="btnCancelVerify" class="decision-pill decision-pill--reject" aria-label="Batal">&times;</button>
+          <button type="button" id="btnExecuteVerify" class="decision-pill decision-pill--approve" aria-label="Setujui">&#10003;</button>
+        </div>
+      </div>
+
+      <!-- Admin Modal 6: VERIFIKASI DITERIMA -->
+      <div id="modalVerifySuccess" class="modal-card modal-card--wide hidden">
+        <div class="verify-success-center">
+          <div class="avatar-lg avatar-lg--compact">
+            <svg viewBox="0 0 24 24" width="82" height="82" fill="none" stroke="#E6DAC4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </div>
+          <p class="verify-success-text">Verifikasi Berhasil!</p>
+        </div>
+      </div>
+
+      <!-- Video Call Overlay Modal -->
+      <div id="modalVideoCall" class="modal-card modal-card--md hidden">
+        <h3 class="modal-title-serif">Sesi Video Call</h3>
+        <p id="vcMentorTitle" class="modal-subtitle">Terhubung dengan Nama Mentor S.Pd</p>
+        <div class="vc-stage">
+          <div class="avatar-lg">
+            <svg viewBox="0 0 24 24" width="84" height="84" fill="currentColor">
+              <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
+            </svg>
+          </div>
+          <span id="vcTimer" class="vc-timer">00:01</span>
+        </div>
+        <button type="button" id="btnEndVideoCall" class="btn-danger-pill">Akhiri Panggilan</button>
+      </div>
+    </div>
+
+    <!-- Toast Feedback -->
+    <div id="toastBanner" class="toast-banner hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

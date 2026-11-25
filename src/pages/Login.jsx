@@ -1,16 +1,23 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
-import { LogIn, Lock, Mail, ArrowLeft } from "lucide-react";
+import { Mail, Eye, EyeOff, ArrowLeft } from "lucide-react";
 import { IconField } from "../components/ui/FormField";
-import Button from "../components/ui/Button";
+import Modal from "../components/ui/Modal";
+import { useToast } from "../lib/toastContext";
 
 export default function Login() {
   const navigate = useNavigate();
+  const { showToast } = useToast();
+
+  const [mode, setMode] = useState("login"); // 'login' | 'forgot'
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [showRoleChoice, setShowRoleChoice] = useState(false);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -19,95 +26,224 @@ export default function Login() {
 
     try {
       const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
-        email,
+        email: email.trim(),
         password,
       });
 
       if (authError) throw authError;
 
       if (authData?.session) {
-        // Cek status is_admin di tabel profiles
         const { data: profileData, error: profileError } = await supabase
-          .from('profiles')
-          .select('is_admin')
-          .eq('id', authData.user.id)
+          .from("profiles")
+          .select("is_admin")
+          .eq("id", authData.user.id)
           .maybeSingle();
 
         if (profileError) {
           console.warn("Gagal mengecek status admin:", profileError.message);
         }
 
-        // Arahkan berdasarkan peran
         if (profileData?.is_admin === true) {
-          navigate('/admin', { replace: true });
+          showToast("Selamat datang di Panel Admin bimbingin.co");
+          navigate("/admin", { replace: true });
         } else {
-          navigate('/app/home', { replace: true });
+          showToast("Berhasil masuk ke bimbingin.co");
+          navigate("/app/home", { replace: true });
         }
       }
     } catch (error) {
       console.error("Login error:", error.message);
-      setErrorMessage(error.message === "Invalid login credentials"
-        ? "Email atau password salah. Silakan periksa kembali."
-        : error.message);
+      setErrorMessage(
+        error.message === "Invalid login credentials"
+          ? "Email atau password salah. Silakan periksa kembali."
+          : error.message
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleForgotSubmit = async (e) => {
+    e.preventDefault();
+    if (!forgotEmail.trim()) {
+      setErrorMessage("Masukkan alamat email terlebih dahulu.");
+      return;
+    }
+    setIsLoading(true);
+    setErrorMessage("");
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(forgotEmail.trim(), {
+        redirectTo: `${window.location.origin}/login`,
+      });
+      if (error) throw error;
+      showToast(`Tautan reset password telah dikirim ke ${forgotEmail.trim()}`);
+      setForgotEmail("");
+      setMode("login");
+    } catch (error) {
+      setErrorMessage(error.message || "Gagal mengirim tautan reset password.");
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="min-h-[85vh] flex items-center justify-center px-4 py-12 font-sans">
-      <div className="w-full max-w-md bg-white border border-slate-200 p-8 rounded-3xl shadow-lg relative animate-scale-in">
-
-        <Link to="/" className="inline-flex items-center gap-2 text-xs font-bold text-slate-400 hover:text-slate-700 mb-6 transition-colors">
-          <ArrowLeft size={16} /> Beranda
-        </Link>
-
-        <div className="text-center mb-8">
-          <div className="w-14 h-14 bg-bimbingin-dark text-bimbingin-mustard rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-md">
-            <LogIn size={28} />
+    <div className="view--auth">
+      {mode === "login" ? (
+        <div className="auth-card animate-scale-in">
+          <div className="auth-card__header">
+            <h2>Masukkan email dan password</h2>
           </div>
-          <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">Masuk Akun</h2>
-          <p className="text-xs text-slate-500 mt-1 font-medium">Lanjutkan progres bimbingan akademik Anda.</p>
+
+          <form onSubmit={handleLogin} className="auth-card__body">
+            {errorMessage && (
+              <div className="p-3.5 bg-red-50 border-2 border-red-200 text-[#E02424] text-xs font-bold rounded-2xl text-center animate-fade-in-down">
+                {errorMessage}
+              </div>
+            )}
+
+            <IconField
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="contoh@email.com"
+              icon={<Mail size={22} />}
+            />
+
+            <IconField
+              type={showPassword ? "text" : "password"}
+              required
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="password"
+              rightElement={
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label="Tampilkan atau sembunyikan password"
+                  className="text-bimbingin-dark hover:opacity-75"
+                >
+                  {showPassword ? <EyeOff size={22} /> : <Eye size={22} />}
+                </button>
+              }
+            />
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => {
+                  setErrorMessage("");
+                  setMode("forgot");
+                }}
+                className="link-espresso"
+              >
+                Lupa password?
+              </button>
+            </div>
+
+            <button type="submit" disabled={isLoading} className="btn-pill-primary self-center mt-1">
+              {isLoading ? "Memproses..." : "Login"}
+            </button>
+
+            <p className="text-center text-sm text-bimbingin-dark mt-3">
+              <span>Baru disini? </span>
+              <button type="button" onClick={() => setShowRoleChoice(true)} className="link-indigo">
+                daftar yuk!!
+              </button>
+            </p>
+          </form>
         </div>
-
-        {errorMessage && (
-          <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-600 text-xs font-bold rounded-xl text-center animate-fade-in-down">
-            {errorMessage}
+      ) : (
+        <div className="auth-card animate-scale-in">
+          <div className="auth-card__header">
+            <h2>Reset password</h2>
           </div>
-        )}
 
-        <form onSubmit={handleLogin} className="space-y-4">
-          <IconField
-            label="Email Kampus / Pribadi"
-            icon={<Mail size={18} />}
-            type="email"
-            required
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="nama@email.com"
-          />
+          <form onSubmit={handleForgotSubmit} className="auth-card__body">
+            <p className="text-center text-sm text-bimbingin-muted leading-relaxed">
+              Masukkan email yang terdaftar, dan kami akan mengirimkan tautan untuk mengatur ulang kata sandi kamu.
+            </p>
 
-          <IconField
-            label="Password"
-            icon={<Lock size={18} />}
-            type="password"
-            required
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
-          />
+            {errorMessage && (
+              <div className="p-3.5 bg-red-50 border-2 border-red-200 text-[#E02424] text-xs font-bold rounded-2xl text-center">
+                {errorMessage}
+              </div>
+            )}
 
-          <Button type="submit" size="lg" fullWidth disabled={isLoading} className="mt-2">
-            {isLoading ? 'Memproses Masuk...' : 'Masuk Sekarang'}
-          </Button>
-        </form>
+            <IconField
+              type="email"
+              required
+              value={forgotEmail}
+              onChange={(e) => setForgotEmail(e.target.value)}
+              placeholder="contoh@email.com"
+              icon={<Mail size={22} />}
+            />
 
-        <p className="text-center text-xs font-medium text-slate-500 mt-8">
-          Belum punya akun? <Link to="/register" className="text-bimbingin-teal font-extrabold hover:underline">Daftar di sini</Link>
-        </p>
-      </div>
+            <button type="submit" disabled={isLoading} className="btn-pill-primary self-center mt-2">
+              {isLoading ? "Mengirim..." : "Kirim"}
+            </button>
+
+            <p className="text-center mt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setErrorMessage("");
+                  setMode("login");
+                }}
+                className="link-espresso inline-flex items-center gap-1.5"
+              >
+                <ArrowLeft size={15} /> Kembali ke Login
+              </button>
+            </p>
+          </form>
+        </div>
+      )}
+
+      {showRoleChoice && (
+        <Modal onClose={() => setShowRoleChoice(false)} maxWidth="max-w-md">
+          <h3 className="font-display text-2xl md:text-3xl text-center text-bimbingin-dark mb-1">
+            Daftar Sebagai Apa?
+          </h3>
+          <p className="text-center text-sm text-bimbingin-muted mb-6">
+            Pilih peranmu untuk mulai menggunakan bimbingin.co
+          </p>
+          <div className="flex flex-col gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setShowRoleChoice(false);
+                navigate("/register?role=mahasiswa");
+              }}
+              className="text-left p-4 md:p-5 rounded-xl border-2 border-bimbingin-dark bg-bimbingin-input hover:bg-bimbingin-dark group transition-all"
+            >
+              <strong className="block font-display text-xl text-bimbingin-dark group-hover:text-bimbingin-mustard">
+                Mahasiswa (Mentee)
+              </strong>
+              <span className="text-sm text-bimbingin-muted group-hover:text-bimbingin-beige">
+                Cari mentor, atur jadwal sesi, dan konsultasi tugas akhir.
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setShowRoleChoice(false);
+                navigate("/register?role=mentor");
+              }}
+              className="text-left p-4 md:p-5 rounded-xl border-2 border-bimbingin-dark bg-bimbingin-input hover:bg-bimbingin-dark group transition-all"
+            >
+              <strong className="block font-display text-xl text-bimbingin-dark group-hover:text-bimbingin-mustard">
+                Mentor Akademik
+              </strong>
+              <span className="text-sm text-bimbingin-muted group-hover:text-bimbingin-beige">
+                Bagikan keahlianmu, kelola jadwal, dan dapatkan penghasilan.
+              </span>
+            </button>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }

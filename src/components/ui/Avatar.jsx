@@ -1,11 +1,11 @@
 import { useState } from "react";
 
 const SIZE_MAP = {
-  xs: "w-8 h-8 text-[10px]",
-  sm: "w-10 h-10 text-sm",
-  md: "w-12 h-12 text-lg",
-  lg: "w-20 h-20 text-2xl",
-  xl: "w-24 h-24 md:w-32 md:h-32 text-4xl md:text-5xl",
+  xs: "w-8 h-8 text-[11px]",
+  sm: "w-11 h-11 text-sm",
+  md: "w-16 h-16 text-xl",
+  lg: "w-24 h-24 text-3xl",
+  xl: "w-32 h-32 md:w-36 md:h-36 text-5xl",
 };
 
 const ROUNDED_MAP = {
@@ -15,17 +15,15 @@ const ROUNDED_MAP = {
 };
 
 /**
- * Avatar terpusat — dipakai di semua halaman (chat, riwayat, pencarian mentor,
- * profil, admin) supaya foto profil siswa & mentor tampil konsisten dan
- * SELALU dicoba dulu sebelum jatuh ke inisial nama.
+ * Avatar terpusat mengikuti gaya lingkaran emerald (#123F36) & parchment (#E6DAC4) dari demo.
  */
-export default function Avatar({ url, name, size = "md", rounded = "2xl", className = "" }) {
+export default function Avatar({ url, name, size = "md", rounded = "full", className = "" }) {
   const [broken, setBroken] = useState(false);
   const initial = name?.trim()?.charAt(0)?.toUpperCase() || "?";
 
   return (
     <div
-      className={`relative shrink-0 overflow-hidden bg-bimbingin-dark text-bimbingin-mustard flex items-center justify-center font-extrabold uppercase ${SIZE_MAP[size]} ${ROUNDED_MAP[rounded]} ${className}`}
+      className={`relative shrink-0 overflow-hidden bg-bimbingin-dark text-bimbingin-beige flex items-center justify-center font-display uppercase border-2 border-bimbingin-dark/20 ${SIZE_MAP[size] || SIZE_MAP.md} ${ROUNDED_MAP[rounded] || ROUNDED_MAP.full} ${className}`}
     >
       {url && !broken ? (
         <img
@@ -36,7 +34,7 @@ export default function Avatar({ url, name, size = "md", rounded = "2xl", classN
           className="w-full h-full object-cover"
         />
       ) : (
-        initial
+        <span>{initial}</span>
       )}
     </div>
   );

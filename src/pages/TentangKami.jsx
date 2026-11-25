@@ -8,38 +8,44 @@ const TEAM = [
 const TentangKami = () => {
   return (
     <div className="font-sans w-full">
-      <div className="max-w-6xl mx-auto px-4 py-4 md:py-8 space-y-14 md:space-y-16">
+      <div className="max-w-6xl mx-auto px-4 py-4 md:py-8 space-y-12 md:space-y-14">
 
-        <section className="text-center space-y-6 animate-fade-in-up">
-          <h1 className="text-3xl md:text-5xl font-extrabold text-bimbingin-dark tracking-tight">Mengenal bimbingin.co</h1>
-          <p className="text-slate-600 max-w-3xl mx-auto text-base md:text-lg leading-relaxed">
+        <section className="text-center space-y-4 animate-fade-in-up">
+          <h1 className="font-display text-3xl md:text-5xl text-bimbingin-dark tracking-wide">
+            Mengenal bimbingin.co
+          </h1>
+          <p className="text-bimbingin-muted max-w-3xl mx-auto text-base md:text-lg leading-relaxed">
             Platform micro-mentoring pertama di Indonesia yang menghubungkan mahasiswa tingkat akhir dengan pembimbing akademik tervalidasi secara instan dan efisien.
           </p>
         </section>
 
-        <section className="bg-white rounded-3xl p-8 md:p-12 shadow-sm border border-slate-200 space-y-6 animate-fade-in-up stagger-1 hover:shadow-md transition-shadow">
-          <h2 className="text-2xl font-extrabold text-slate-900 border-l-4 border-bimbingin-mustard pl-4">Visi Kami</h2>
-          <p className="text-slate-600 leading-relaxed text-sm md:text-base">
+        <section className="bg-bimbingin-card rounded-[20px] p-8 md:p-10 shadow-sm border-[3px] border-bimbingin-dark space-y-4 animate-fade-in-up stagger-1">
+          <h2 className="font-display text-2xl text-bimbingin-dark border-l-4 border-bimbingin-mustard pl-4">
+            Visi Kami
+          </h2>
+          <p className="text-bimbingin-espresso leading-relaxed text-sm md:text-base">
             Menjadi katalisator pendidikan tinggi di Indonesia dengan mendemokratisasi akses bimbingan akademik berkualitas, sehingga setiap mahasiswa dapat menyelesaikan masa studinya dengan lebih cepat, terarah, dan minim stres.
           </p>
         </section>
 
-        <section className="space-y-10">
-          <h2 className="text-2xl font-extrabold text-center text-slate-900 animate-fade-in-up">Tim Pendiri</h2>
+        <section className="space-y-8">
+          <h2 className="font-display text-2xl md:text-3xl text-center text-bimbingin-dark animate-fade-in-up">
+            Tim Pendiri
+          </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
             {TEAM.map((member, idx) => (
               <div
                 key={member.name}
                 style={{ animationDelay: `${idx * 70}ms` }}
-                className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300 text-center flex flex-col items-center animate-fade-in-up"
+                className="bg-bimbingin-beige rounded-[20px] p-6 border-[3px] border-bimbingin-dark shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 text-center flex flex-col items-center animate-fade-in-up"
               >
-                <div className="w-20 h-20 bg-bimbingin-dark rounded-full mb-4 flex items-center justify-center text-bimbingin-mustard font-extrabold text-2xl uppercase">
+                <div className="w-20 h-20 bg-bimbingin-dark rounded-full mb-4 flex items-center justify-center text-bimbingin-mustard font-display text-3xl uppercase">
                   {member.initial}
                 </div>
-                <h3 className="font-extrabold text-slate-900 text-lg">{member.name}</h3>
-                <p className="text-xs font-bold text-bimbingin-teal uppercase mt-1">{member.role}</p>
-                <p className="text-xs text-slate-500 mt-3 leading-relaxed">{member.desc}</p>
+                <h3 className="font-display text-bimbingin-dark text-xl">{member.name}</h3>
+                <p className="text-xs font-bold text-bimbingin-muted uppercase mt-1">{member.role}</p>
+                <p className="text-xs text-bimbingin-espresso/80 mt-3 leading-relaxed">{member.desc}</p>
               </div>
             ))}
           </div>
