@@ -4,6 +4,7 @@ import { supabase } from "../lib/supabase";
 import { User, Mail, Phone, Eye, EyeOff, Upload, Clock } from "lucide-react";
 import FormField, { IconField, SelectField } from "../components/ui/FormField";
 import { useToast } from "../lib/toastContext";
+import { MENTOR_CHANNELS, buildScheduleDaysWithChannel } from "../lib/format";
 
 export default function Register() {
   const navigate = useNavigate();
@@ -42,6 +43,7 @@ export default function Register() {
     fakultas: "",
     prodi: "",
     specialization: "",
+    channel: "All media",
     bio: "",
     hourly_rate: "50000",
   });
@@ -172,7 +174,7 @@ export default function Register() {
           hourly_rate: parseInt(String(mentorData.hourly_rate).replace(/[^0-9]/g, ""), 10) || 50000,
           is_verified: false,
           is_open: true,
-          schedule_days: "Senin-Jumat",
+          schedule_days: buildScheduleDaysWithChannel(mentorData.channel),
           schedule_hours: "09:00-17:00",
         };
         if (ktpUrl) merchantPayload.ktp_url = ktpUrl;
@@ -561,6 +563,16 @@ export default function Register() {
                   onChange={handleChangeMtr}
                   placeholder="Contoh: Teknik Informatika, SPSS, Metodologi Skripsi"
                 />
+                <SelectField
+                  label="Kanal Bimbingan Pilihan *"
+                  name="channel"
+                  value={mentorData.channel}
+                  onChange={handleChangeMtr}
+                >
+                  {MENTOR_CHANNELS.map((c) => (
+                    <option key={c.value} value={c.value}>{c.label}</option>
+                  ))}
+                </SelectField>
                 <FormField
                   label="Bio Singkat & Pengalaman Akademik *"
                   type="text"

@@ -48,8 +48,8 @@
   --shadow-md: 0 8px 24px -4px rgba(18, 63, 54, 0.12);
   --shadow-lg: 0 16px 36px -8px rgba(18, 63, 54, 0.16);
 
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --transition: 0.22s var(--ease-out);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --transition: 0.5s var(--ease-out);
 }
 
 html, body {
@@ -312,7 +312,7 @@ body {
   display: flex;
   flex-direction: column;
   transform: translateX(-105%);
-  transition: transform 0.28s var(--ease-out);
+  transition: transform 0.55s var(--ease-out);
 }
 .side-drawer.open { transform: translateX(0); }
 .side-drawer__head {
@@ -484,6 +484,15 @@ body {
   background: #FAF7F2;
   box-shadow: 0 0 0 3px rgba(18, 63, 54, 0.08);
 }
+.pill-field--error {
+  border-color: var(--status-danger) !important;
+  background: #FEF2F2 !important;
+  box-shadow: 0 0 0 3px rgba(224, 36, 36, 0.12) !important;
+}
+.pill-field--error input,
+.pill-field--error select {
+  color: #991B1B;
+}
 .pill-field--sm { min-height: 44px; }
 .pill-field input,
 .pill-field select,
@@ -623,7 +632,7 @@ body {
   font-weight: 600;
   color: var(--brand-emerald);
 }
-.spin-slow { animation: spinSlow 4s linear infinite; }
+.spin-slow { animation: spinSlow 6s linear infinite; }
 @keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
 
 /* ==================== BERANDA STATS & PROMO ==================== */
@@ -1457,22 +1466,45 @@ body {
 }
 
 /* ==================== ANIMATION UTILITIES ==================== */
-@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-@keyframes fadeInUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes fadeInDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes scaleIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
-@keyframes pulseSoft { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeInDown {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes pulseSoft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+@keyframes gentleShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-4px); }
+  40% { transform: translateX(4px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(3px); }
+}
 
-.animate-fade-in { animation: fadeIn 0.35s var(--ease-out) both; }
-.animate-fade-in-up { animation: fadeInUp 0.4s var(--ease-out) both; }
-.animate-fade-in-down { animation: fadeInDown 0.3s var(--ease-out) both; }
-.animate-scale-in { animation: scaleIn 0.25s var(--ease-out) both; }
-.animate-pulse-soft { animation: pulseSoft 2s ease-in-out infinite; }
+.animate-fade-in { animation: fadeIn 0.8s var(--ease-out) both; }
+.animate-fade-in-up { animation: fadeInUp 0.9s var(--ease-out) both; }
+.animate-fade-in-down { animation: fadeInDown 0.7s var(--ease-out) both; }
+.animate-scale-in { animation: scaleIn 0.65s var(--ease-out) both; }
+.animate-pulse-soft { animation: pulseSoft 3.2s ease-in-out infinite; }
+.animate-gentle-shake { animation: gentleShake 0.75s ease-in-out; }
 
-.stagger-1 { animation-delay: 50ms; }
-.stagger-2 { animation-delay: 100ms; }
-.stagger-3 { animation-delay: 150ms; }
-.stagger-4 { animation-delay: 200ms; }
+.stagger-1 { animation-delay: 120ms; }
+.stagger-2 { animation-delay: 240ms; }
+.stagger-3 { animation-delay: 360ms; }
+.stagger-4 { animation-delay: 480ms; }
 
 .scroll-area {
   overflow-y: auto;

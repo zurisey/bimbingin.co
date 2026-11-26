@@ -22,7 +22,7 @@ export default function Button({ variant = "primary", size = "md", fullWidth = f
   return (
     <button
       {...props}
-      className={`inline-flex items-center justify-center gap-2 font-bold transition-all active:scale-95 disabled:opacity-50 disabled:pointer-events-none disabled:active:scale-100 ${VARIANTS[variant] || VARIANTS.primary} ${SIZES[size] || SIZES.md} ${fullWidth ? "w-full" : ""} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 font-bold transition-all duration-500 ease-out active:scale-95 disabled:opacity-50 disabled:pointer-events-none disabled:active:scale-100 ${VARIANTS[variant] || VARIANTS.primary} ${SIZES[size] || SIZES.md} ${fullWidth ? "w-full" : ""} ${className}`}
     >
       {children}
     </button>

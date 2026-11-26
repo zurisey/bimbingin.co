@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate, useSearchParams, useOutletContext } from "react-router-dom";
 import { supabase } from "../../lib/supabase";
 import { processPayment } from "../../lib/midtrans";
-import { formatRupiah } from "../../lib/format";
+import { formatRupiah, MENTOR_CHANNELS, extractMentorChannel, buildScheduleDaysWithChannel } from "../../lib/format";
 import {
   User, BookOpen, MessageCircle, Clock, ShieldCheck, CheckCircle,
   X, ArrowLeft, Play, Square, Share2, Send, LogOut,
@@ -161,6 +161,7 @@ export const DashHome = () => {
                       {mentor.specialization?.split(",")[0] || mentor.profileData?.major || "Akademik"}
                     </p>
                     <span className="price-old">{formatRupiah(oldPrice)}</span>
+                    <span className="media-badge mb-1">{extractMentorChannel(mentor.schedule_days)}</span>
                     <span className="price-current">{formatRupiah(rate)} / jam</span>
                     <div className="stars-row" aria-label="Rating mentor">★★★★★</div>
                   </div>
@@ -243,12 +244,11 @@ export const DashSearch = () => {
 
   const displayedMentors = useMemo(() => {
     let filtered = allMentors;
-    if (activeFilter === "OPEN") {
-      filtered = filtered.filter((m) => m.is_open);
-    } else if (activeFilter !== "ALL") {
-      filtered = filtered.filter((m) =>
-        m.specialization?.toLowerCase().includes(activeFilter.toLowerCase())
-      );
+    if (activeFilter !== "ALL") {
+      filtered = filtered.filter((m) => {
+        const ch = extractMentorChannel(m.schedule_days);
+        return ch === activeFilter || ch === "All media";
+      });
     }
 
     if (searchTerm.trim()) {
@@ -362,16 +362,6 @@ export const DashSearch = () => {
     }
   };
 
-  // Extract unique topic chips from verified mentors
-  const dynamicTopics = Array.from(
-    new Set(
-      allMentors
-        .flatMap((m) => (m.specialization || "").split(","))
-        .map((s) => s.trim())
-        .filter(Boolean)
-    )
-  ).slice(0, 5);
-
   const mentorDisplayName = selectedMentor?.full_name_with_title || selectedMentor?.profileData?.full_name || "Mentor Akademik";
 
   // ---------------- STAGE: DETAIL MENTOR (view-select) ----------------
@@ -407,9 +397,12 @@ export const DashSearch = () => {
               className="avatar-lg"
             />
             <div className="detail-mentor-card__info">
-              <div className="flex items-center flex-wrap gap-3 justify-center md:justify-start">
+              <div className="flex items-center flex-wrap gap-2 justify-center md:justify-start">
                 <h2>{mentorDisplayName}</h2>
                 <span className="media-badge">
+                  {extractMentorChannel(selectedMentor.schedule_days)}
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-bimbingin-mustard/25 text-bimbingin-espresso">
                   {selectedMentor.is_open ? "Lapak Buka" : "Lapak Tutup"}
                 </span>
               </div>
@@ -827,31 +820,22 @@ export const DashSearch = () => {
         )}
       </div>
 
-      {/* Filter Chips */}
+      {/* Filter Chips Kanal Komunikasi */}
       {showFilters && (
         <div className="filter-chips-bar animate-fade-in">
-          <button
-            type="button"
-            onClick={() => setActiveFilter("ALL")}
-            className={`filter-chip ${activeFilter === "ALL" ? "active" : ""}`}
-          >
-            Semua
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveFilter("OPEN")}
-            className={`filter-chip ${activeFilter === "OPEN" ? "active" : ""}`}
-          >
-            Lapak Buka
-          </button>
-          {dynamicTopics.map((topic) => (
+          {[
+            { id: "ALL", label: "Semua kanal" },
+            { id: "Voice call only", label: "Panggilan suara" },
+            { id: "Video call only", label: "Panggilan video" },
+            { id: "Chat only", label: "Pesan teks" },
+          ].map((chip) => (
             <button
-              key={topic}
+              key={chip.id}
               type="button"
-              onClick={() => setActiveFilter(topic)}
-              className={`filter-chip ${activeFilter === topic ? "active" : ""}`}
+              onClick={() => setActiveFilter(chip.id)}
+              className={`filter-chip ${activeFilter === chip.id ? "active" : ""}`}
             >
-              {topic}
+              {chip.label}
             </button>
           ))}
         </div>
@@ -863,12 +847,17 @@ export const DashSearch = () => {
         </div>
       ) : displayedMentors.length === 0 ? (
         <div className="bg-bimbingin-card border-[1.5px] border-bimbingin-dark/20 rounded-[18px] p-12 text-center shadow-sm">
-          <p className="font-bold text-bimbingin-muted">Tidak ditemukan mentor yang sesuai dengan kata kunci &quot;{searchTerm}&quot;.</p>
+          <p className="font-bold text-bimbingin-muted">
+            {searchTerm
+              ? `Tidak ditemukan mentor yang sesuai dengan kata kunci "${searchTerm}".`
+              : "Belum ada mentor untuk kanal yang dipilih."}
+          </p>
         </div>
       ) : (
         <div className="mentor-grid animate-fade-in-up">
           {displayedMentors.map((mentor) => {
             const name = mentor.full_name_with_title || mentor.profileData?.full_name || "Mentor Akademik";
+            const channel = extractMentorChannel(mentor.schedule_days);
             return (
               <article
                 key={mentor.id}
@@ -885,9 +874,14 @@ export const DashSearch = () => {
                     <p className="mentor-card__major truncate">
                       {mentor.profileData?.university || "Universitas"} • {mentor.specialization}
                     </p>
-                    <span className="media-badge mb-1">
-                      {mentor.is_open ? "Tersedia" : "Tutup"}
-                    </span>
+                    <div className="flex items-center flex-wrap gap-1.5 mb-1">
+                      <span className="media-badge">{channel}</span>
+                      {!mentor.is_open && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-[#E02424]">
+                          Tutup
+                        </span>
+                      )}
+                    </div>
                     <span className="price-current">{formatRupiah(mentor.hourly_rate)} / jam</span>
                     <div className="stars-row">★★★★★</div>
                   </div>
@@ -1643,9 +1637,11 @@ export const DashProfile = () => {
     full_name: "", phone: "", birth_date: "", address: "",
     gender: "Laki-laki", university: "", fakultas: "", major: "", semester: "1",
   });
+  const [profileErrors, setProfileErrors] = useState({});
+  const [shakeKey, setShakeKey] = useState(0);
 
   const [mentorForm, setMentorForm] = useState({
-    full_name_with_title: "", specialization: "", bio: "", hourly_rate: "",
+    full_name_with_title: "", specialization: "", channel: "All media", bio: "", hourly_rate: "",
   });
   const [files, setFiles] = useState({ ktp: null, cert: null });
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -1669,6 +1665,7 @@ export const DashProfile = () => {
         setMentorForm({
           full_name_with_title: mData.full_name_with_title || "",
           specialization: mData.specialization || "",
+          channel: extractMentorChannel(mData.schedule_days),
           bio: mData.bio || "",
           hourly_rate: mData.hourly_rate || "",
         });
@@ -1696,6 +1693,24 @@ export const DashProfile = () => {
   const handleUpdateProfile = async (e) => {
     e.preventDefault();
     if (!profile?.id) return;
+
+    const errors = {};
+    if (!editForm.full_name.trim()) errors.full_name = "Nama lengkap wajib diisi.";
+    if (!editForm.birth_date) errors.birth_date = "Tanggal lahir wajib diisi sebelum menyimpan profil.";
+    if (!editForm.university.trim()) errors.university = "Nama universitas wajib diisi.";
+
+    if (Object.keys(errors).length > 0) {
+      setProfileErrors(errors);
+      setShakeKey((k) => k + 1);
+      if (errors.birth_date) {
+        showToast("Mohon lengkapi Tanggal Lahir Anda terlebih dahulu.");
+      } else {
+        showToast("Mohon lengkapi kolom yang ditandai merah.");
+      }
+      return;
+    }
+
+    setProfileErrors({});
     setIsSubmitting(true);
     const { error } = await supabase
       .from("profiles")
@@ -1783,7 +1798,7 @@ export const DashProfile = () => {
       bio: mentorForm.bio,
       hourly_rate: parseInt(mentorForm.hourly_rate, 10) || 50000,
       is_open: true,
-      schedule_days: "Senin-Jumat",
+      schedule_days: buildScheduleDaysWithChannel(mentorForm.channel),
       schedule_hours: "09:00-17:00",
     };
 
@@ -1851,13 +1866,33 @@ export const DashProfile = () => {
               </div>
             </div>
 
-            <form onSubmit={handleUpdateProfile} className="flex flex-col gap-3">
+            <form onSubmit={handleUpdateProfile} noValidate className="flex flex-col gap-3">
               <FormField label="Email (Hanya Baca)" type="email" disabled value={profile?.email || ""} />
-              <FormField label="Nama Lengkap" type="text" required value={editForm.full_name} onChange={(e) => setEditForm({ ...editForm, full_name: e.target.value })} />
+              <FormField
+                label="Nama Lengkap *"
+                type="text"
+                value={editForm.full_name}
+                error={profileErrors.full_name}
+                shakeKey={shakeKey}
+                onChange={(e) => {
+                  setEditForm({ ...editForm, full_name: e.target.value });
+                  if (profileErrors.full_name) setProfileErrors((p) => ({ ...p, full_name: "" }));
+                }}
+              />
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <FormField label="Nomor Telepon" type="tel" value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} />
-                <FormField label="Tanggal Lahir" type="date" value={editForm.birth_date} onChange={(e) => setEditForm({ ...editForm, birth_date: e.target.value })} />
+                <FormField
+                  label="Tanggal Lahir *"
+                  type="date"
+                  value={editForm.birth_date}
+                  error={profileErrors.birth_date}
+                  shakeKey={shakeKey}
+                  onChange={(e) => {
+                    setEditForm({ ...editForm, birth_date: e.target.value });
+                    if (profileErrors.birth_date) setProfileErrors((p) => ({ ...p, birth_date: "" }));
+                  }}
+                />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -1868,7 +1903,17 @@ export const DashProfile = () => {
                 <FormField label="Alamat Domisili" type="text" value={editForm.address} onChange={(e) => setEditForm({ ...editForm, address: e.target.value })} />
               </div>
 
-              <FormField label="Universitas" type="text" required value={editForm.university} onChange={(e) => setEditForm({ ...editForm, university: e.target.value })} />
+              <FormField
+                label="Universitas *"
+                type="text"
+                value={editForm.university}
+                error={profileErrors.university}
+                shakeKey={shakeKey}
+                onChange={(e) => {
+                  setEditForm({ ...editForm, university: e.target.value });
+                  if (profileErrors.university) setProfileErrors((p) => ({ ...p, university: "" }));
+                }}
+              />
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <FormField label="Fakultas" type="text" value={editForm.fakultas} onChange={(e) => setEditForm({ ...editForm, fakultas: e.target.value })} />
@@ -1979,6 +2024,15 @@ export const DashProfile = () => {
 
             {mentorStep === 3 && (
               <div className="flex flex-col gap-3">
+                <SelectField
+                  label="Kanal Bimbingan Pilihan *"
+                  value={mentorForm.channel}
+                  onChange={(e) => setMentorForm({ ...mentorForm, channel: e.target.value })}
+                >
+                  {MENTOR_CHANNELS.map((c) => (
+                    <option key={c.value} value={c.value}>{c.label}</option>
+                  ))}
+                </SelectField>
                 <FormField
                   label="Bio Pendek / Pengalaman Akademik *"
                   type="text"
@@ -2046,8 +2100,13 @@ export const DashProfile = () => {
           </p>
 
           {merchantData?.specialization && (
-            <div className="mt-2 px-4 py-1.5 rounded-full bg-bimbingin-dark text-bimbingin-mustard text-xs font-bold">
-              Keahlian Mentor: {merchantData.specialization}
+            <div className="mt-2 flex flex-wrap justify-center gap-2">
+              <span className="px-4 py-1.5 rounded-full bg-bimbingin-dark text-bimbingin-mustard text-xs font-bold">
+                Keahlian: {merchantData.specialization}
+              </span>
+              <span className="px-3.5 py-1.5 rounded-full bg-bimbingin-mustard/25 text-bimbingin-espresso text-xs font-bold">
+                Kanal: {extractMentorChannel(merchantData.schedule_days)}
+              </span>
             </div>
           )}
         </div>
@@ -2081,11 +2140,11 @@ export const DashProfile = () => {
             </div>
           ) : null}
 
-          <div className="flex flex-wrap justify-center gap-3 mt-1">
+          <div className="flex flex-col gap-3 w-full max-w-sm mx-auto mt-2">
             <button
               type="button"
               onClick={() => setView("edit_profile")}
-              className="btn-pill-secondary px-6 h-12 text-base"
+              className="btn-pill-secondary w-full px-6 h-12 text-base"
             >
               <User size={18} /> Edit Profil Lengkap
             </button>
@@ -2096,7 +2155,7 @@ export const DashProfile = () => {
                 setMentorStep(1);
                 setView("register_mentor");
               }}
-              className="btn-pill-primary px-6 h-12 text-base"
+              className="btn-pill-primary w-full px-6 h-12 text-base"
             >
               <BookOpen size={18} />{" "}
               {merchantData ? "Perbarui Data Mentor" : "Daftar Menjadi Mentor"}
@@ -2105,7 +2164,7 @@ export const DashProfile = () => {
             <button
               type="button"
               onClick={handleLogout}
-              className="px-6 h-12 rounded-full bg-[#E02424] text-white font-display text-base inline-flex items-center gap-2 hover:brightness-95 transition-all"
+              className="w-full px-6 h-12 rounded-full bg-[#E02424] text-white font-display text-base inline-flex items-center justify-center gap-2 hover:brightness-95 transition-all shadow-sm"
             >
               <LogOut size={18} /> Keluar Akun
             </button>

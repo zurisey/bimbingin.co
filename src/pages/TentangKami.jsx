@@ -37,8 +37,8 @@ const TentangKami = () => {
             {TEAM.map((member, idx) => (
               <div
                 key={member.name}
-                style={{ animationDelay: `${idx * 70}ms` }}
-                className="bg-bimbingin-card rounded-[18px] p-6 border-[1.5px] border-bimbingin-dark/20 shadow-sm hover:border-bimbingin-dark hover:shadow-md hover:-translate-y-1 transition-all duration-300 text-center flex flex-col items-center animate-fade-in-up"
+                style={{ animationDelay: `${idx * 110}ms` }}
+                className="bg-bimbingin-card rounded-[18px] p-6 border-[1.5px] border-bimbingin-dark/20 shadow-sm hover:border-bimbingin-dark hover:shadow-md hover:-translate-y-1 transition-all duration-500 text-center flex flex-col items-center animate-fade-in-up"
               >
                 <div className="w-20 h-20 bg-bimbingin-dark rounded-full mb-4 flex items-center justify-center text-bimbingin-mustard font-display text-3xl uppercase">
                   {member.initial}

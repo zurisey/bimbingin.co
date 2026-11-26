@@ -1,9 +1,10 @@
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 export default function Modal({ onClose, children, maxWidth = "max-w-lg" }) {
-  return (
+  const modalNode = (
     <div
-      className="fixed inset-0 bg-[#141310]/50 z-[200] flex items-center justify-center p-4 backdrop-blur-[2px] animate-fade-in"
+      className="fixed inset-0 w-screen h-screen bg-[#141310]/55 z-[250] flex items-center justify-center p-4 backdrop-blur-[3px] animate-fade-in"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -26,4 +27,6 @@ export default function Modal({ onClose, children, maxWidth = "max-w-lg" }) {
       </div>
     </div>
   );
+
+  return typeof document !== "undefined" ? createPortal(modalNode, document.body) : modalNode;
 }

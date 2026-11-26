@@ -63,7 +63,7 @@ export default function Layout({ children }) {
 
         {/* Dropdown menu mobile */}
         <div
-          className={`md:hidden overflow-hidden transition-all duration-300 ease-in-out border-t border-bimbingin-espresso/10 bg-bimbingin-panel rounded-b-[20px] ${
+          className={`md:hidden overflow-hidden transition-all duration-500 ease-out border-t border-bimbingin-espresso/10 bg-bimbingin-panel rounded-b-[20px] ${
             menuOpen ? "max-h-64 opacity-100" : "max-h-0 opacity-0"
           }`}
         >
