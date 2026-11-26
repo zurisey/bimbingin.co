@@ -87,7 +87,7 @@ export const DashHome = () => {
 
   return (
     <div className="view--app">
-      {/* Stat Cards dari Demo */}
+      {/* Stat Cards */}
       <div className="stats-row animate-fade-in-up">
         <div
           className="stat-card"
@@ -98,7 +98,7 @@ export const DashHome = () => {
         >
           <span className="stat-card__label">Jumlah Histori Sesi</span>
           <div className="stat-card__bottom">
-            <Clock size={36} className="text-bimbingin-dark" />
+            <Clock size={30} className="text-bimbingin-dark/80" />
             <span className="stat-card__num">{sessionCount}</span>
           </div>
         </div>
@@ -112,7 +112,7 @@ export const DashHome = () => {
         >
           <span className="stat-card__label">Kode Kupon Aktif (20%)</span>
           <div className="stat-card__bottom">
-            <Ticket size={36} className="text-bimbingin-dark" />
+            <Ticket size={30} className="text-bimbingin-dark/80" />
             <span className="font-display text-2xl text-bimbingin-dark">PROMO20</span>
           </div>
         </div>
@@ -120,9 +120,9 @@ export const DashHome = () => {
 
       {/* Promo Banner Charcoal Earth */}
       <div className="promo-banner animate-fade-in-up stagger-1">
-        <Star size={24} className="text-bimbingin-mustard fill-bimbingin-mustard shrink-0" />
+        <Star size={20} className="text-bimbingin-mustard fill-bimbingin-mustard shrink-0" />
         <h2>PROMO SESI DENGAN MENTOR PILIHAN</h2>
-        <Star size={24} className="text-bimbingin-mustard fill-bimbingin-mustard shrink-0" />
+        <Star size={20} className="text-bimbingin-mustard fill-bimbingin-mustard shrink-0" />
       </div>
 
       {/* Mentor Pilihan Grid */}
@@ -131,8 +131,8 @@ export const DashHome = () => {
           Memuat mentor pilihan...
         </div>
       ) : promoMentors.length === 0 ? (
-        <div className="bg-bimbingin-card border-[3px] border-bimbingin-dark rounded-[20px] p-10 text-center">
-          <p className="font-bold text-bimbingin-muted mb-4">Belum ada mentor aktif yang tersedia saat ini.</p>
+        <div className="bg-bimbingin-card border-[1.5px] border-bimbingin-dark/20 rounded-[18px] p-10 text-center shadow-sm">
+          <p className="font-semibold text-bimbingin-muted mb-4">Belum ada mentor aktif yang tersedia saat ini.</p>
           <Button onClick={() => navigate("/app/search")}>Buka Pencarian Mentor</Button>
         </div>
       ) : (
@@ -862,7 +862,7 @@ export const DashSearch = () => {
           Memuat daftar mentor...
         </div>
       ) : displayedMentors.length === 0 ? (
-        <div className="bg-bimbingin-card border-[3px] border-bimbingin-dark rounded-[20px] p-12 text-center">
+        <div className="bg-bimbingin-card border-[1.5px] border-bimbingin-dark/20 rounded-[18px] p-12 text-center shadow-sm">
           <p className="font-bold text-bimbingin-muted">Tidak ditemukan mentor yang sesuai dengan kata kunci &quot;{searchTerm}&quot;.</p>
         </div>
       ) : (
@@ -1213,7 +1213,7 @@ export const DashChat = () => {
   if (activeSessions.length === 0) {
     return (
       <div className="view--app flex flex-col items-center justify-center text-center py-12">
-        <div className="bg-bimbingin-card border-[3px] border-bimbingin-dark rounded-[20px] p-10 max-w-md w-full flex flex-col items-center gap-4">
+        <div className="bg-bimbingin-card border-[1.5px] border-bimbingin-dark/20 rounded-[18px] p-10 max-w-md w-full flex flex-col items-center gap-4 shadow-sm">
           <MessageCircle size={48} className="text-bimbingin-dark" />
           <h3 className="font-display text-2xl text-bimbingin-dark">Belum Ada Sesi Aktif</h3>
           <p className="text-sm text-bimbingin-muted">Lakukan pemesanan terlebih dahulu melalui menu Cari Mentor.</p>
@@ -1275,7 +1275,7 @@ export const DashChat = () => {
       <div className="flex-1 flex flex-col md:flex-row gap-4 min-h-[60vh]">
         {/* Session Sidebar */}
         <aside
-          className={`w-full md:w-72 bg-bimbingin-card border-[3px] border-bimbingin-dark rounded-[20px] p-3 flex flex-col gap-2 shrink-0 ${
+          className={`w-full md:w-72 bg-bimbingin-card border-[1.5px] border-bimbingin-dark/20 rounded-[18px] p-3.5 flex flex-col gap-2 shrink-0 shadow-sm ${
             isMobileListOpen ? "flex" : "hidden md:flex"
           }`}
         >
@@ -1331,7 +1331,7 @@ export const DashChat = () => {
 
         {/* Chat Stage */}
         {currentSession && (
-          <div className="flex-1 flex flex-col justify-between bg-bimbingin-card/70 border-[3px] border-bimbingin-dark rounded-[20px] p-4 min-h-[58vh]">
+          <div className="flex-1 flex flex-col justify-between bg-bimbingin-card/80 border-[1.5px] border-bimbingin-dark/20 rounded-[18px] p-4 min-h-[58vh] shadow-sm">
             {/* Banner Status WAITING / EXPIRED */}
             {isExpired && (
               <div className="mb-3 px-4 py-2.5 bg-amber-50 border-2 border-amber-300 text-amber-800 rounded-2xl text-xs font-bold flex items-center gap-2">

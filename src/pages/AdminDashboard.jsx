@@ -272,7 +272,7 @@ export default function AdminDashboard() {
                 value={verifiedSearch}
                 onChange={(e) => setVerifiedSearch(e.target.value)}
                 placeholder="Cari nama, kampus, topik..."
-                className="w-full h-11 pl-10 pr-4 bg-bimbingin-input border-2 border-bimbingin-dark rounded-full text-sm outline-none text-bimbingin-dark font-medium"
+                className="w-full h-10 pl-10 pr-4 bg-bimbingin-input border-[1.5px] border-bimbingin-dark/30 focus:border-bimbingin-dark rounded-full text-sm outline-none text-bimbingin-dark font-medium transition-colors"
               />
             </div>
           )}
@@ -281,8 +281,8 @@ export default function AdminDashboard() {
         {/* TAB: VERIFIED */}
         {tab === "verified" && (
           filteredVerified.length === 0 ? (
-            <div className="bg-bimbingin-card border-[3px] border-bimbingin-dark rounded-[20px] p-12 text-center">
-              <p className="font-bold text-bimbingin-muted">
+            <div className="bg-bimbingin-card border-[1.5px] border-bimbingin-dark/20 rounded-[18px] p-12 text-center shadow-sm">
+              <p className="font-semibold text-bimbingin-muted">
                 {verifiedMentors.length === 0 ? "Belum ada mentor yang terverifikasi." : "Tidak ada mentor yang cocok dengan pencarian."}
               </p>
             </div>
@@ -345,7 +345,7 @@ export default function AdminDashboard() {
         {/* TAB: PENDING */}
         {tab === "pending" && (
           pendingMentors.length === 0 ? (
-            <div className="bg-bimbingin-card border-[3px] border-bimbingin-dark rounded-[20px] p-12 text-center">
+            <div className="bg-bimbingin-card border-[1.5px] border-bimbingin-dark/20 rounded-[18px] p-12 text-center shadow-sm">
               <p className="font-bold text-bimbingin-muted">Semua pendaftaran mentor telah diverifikasi!</p>
             </div>
           ) : (

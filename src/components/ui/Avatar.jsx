@@ -23,7 +23,7 @@ export default function Avatar({ url, name, size = "md", rounded = "full", class
 
   return (
     <div
-      className={`relative shrink-0 overflow-hidden bg-bimbingin-dark text-bimbingin-beige flex items-center justify-center font-display uppercase border-2 border-bimbingin-dark/20 ${SIZE_MAP[size] || SIZE_MAP.md} ${ROUNDED_MAP[rounded] || ROUNDED_MAP.full} ${className}`}
+      className={`relative shrink-0 overflow-hidden bg-bimbingin-dark text-bimbingin-beige flex items-center justify-center font-display uppercase border-[1.5px] border-bimbingin-dark/15 ${SIZE_MAP[size] || SIZE_MAP.md} ${ROUNDED_MAP[rounded] || ROUNDED_MAP.full} ${className}`}
     >
       {url && !broken ? (
         <img

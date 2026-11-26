@@ -10,7 +10,6 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import TentangKami from "./pages/TentangKami";
 import AdminDashboard from "./pages/AdminDashboard";
-import Demo from "./pages/Demo";
 
 import { DashHome, DashSearch, DashChat, DashHistory, DashProfile } from "./pages/dashboard/DashboardPages";
 
@@ -72,7 +71,6 @@ export default function App() {
     <ToastProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/preview" element={<Demo />} />
           <Route element={<Layout><Outlet /></Layout>}>
             <Route path="/" element={<Home />} />
             <Route path="/login" element={session ? <Navigate to="/app/home" replace /> : <Login />} />

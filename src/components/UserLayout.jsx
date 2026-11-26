@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { Outlet, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   Home, Search, MessageCircle, Clock, User, Menu, Bell, X,
-  ChevronLeft, Video, Info, ShieldCheck, FlaskConical, LogOut, BookOpen
+  ChevronLeft, Video, Info, ShieldCheck, LogOut, BookOpen
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import Avatar from "./ui/Avatar";
@@ -306,9 +306,6 @@ export default function UserLayout() {
             )}
             <button type="button" onClick={() => navigate("/tentang-kami")} className="drawer-link drawer-link--accent">
               <BookOpen size={18} /> Tentang Kami
-            </button>
-            <button type="button" onClick={() => navigate("/preview")} className="drawer-link drawer-link--accent">
-              <FlaskConical size={18} /> Demo UI Statis
             </button>
           </div>
         </div>

@@ -19,7 +19,7 @@ const TentangKami = () => {
           </p>
         </section>
 
-        <section className="bg-bimbingin-card rounded-[20px] p-8 md:p-10 shadow-sm border-[3px] border-bimbingin-dark space-y-4 animate-fade-in-up stagger-1">
+        <section className="bg-bimbingin-card rounded-[18px] p-7 md:p-9 shadow-sm border-[1.5px] border-bimbingin-dark/20 space-y-3 animate-fade-in-up stagger-1">
           <h2 className="font-display text-2xl text-bimbingin-dark border-l-4 border-bimbingin-mustard pl-4">
             Visi Kami
           </h2>
@@ -33,12 +33,12 @@ const TentangKami = () => {
             Tim Pendiri
           </h2>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-5">
             {TEAM.map((member, idx) => (
               <div
                 key={member.name}
                 style={{ animationDelay: `${idx * 70}ms` }}
-                className="bg-bimbingin-beige rounded-[20px] p-6 border-[3px] border-bimbingin-dark shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 text-center flex flex-col items-center animate-fade-in-up"
+                className="bg-bimbingin-card rounded-[18px] p-6 border-[1.5px] border-bimbingin-dark/20 shadow-sm hover:border-bimbingin-dark hover:shadow-md hover:-translate-y-1 transition-all duration-300 text-center flex flex-col items-center animate-fade-in-up"
               >
                 <div className="w-20 h-20 bg-bimbingin-dark rounded-full mb-4 flex items-center justify-center text-bimbingin-mustard font-display text-3xl uppercase">
                   {member.initial}

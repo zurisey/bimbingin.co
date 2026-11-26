@@ -82,9 +82,9 @@ export default function Home() {
                 setShowRoleChoice(false);
                 navigate("/register?role=mahasiswa");
               }}
-              className="text-left p-4 md:p-5 rounded-xl border-2 border-bimbingin-dark bg-bimbingin-input hover:bg-bimbingin-dark group transition-all"
+              className="text-left p-4 md:p-5 rounded-2xl border-[1.5px] border-bimbingin-dark/25 bg-bimbingin-input hover:bg-bimbingin-dark hover:border-bimbingin-dark group transition-all shadow-sm"
             >
-              <strong className="block font-display text-xl text-bimbingin-dark group-hover:text-bimbingin-mustard">
+              <strong className="block font-display text-lg text-bimbingin-dark group-hover:text-bimbingin-mustard">
                 Mahasiswa (Mentee)
               </strong>
               <span className="text-sm text-bimbingin-muted group-hover:text-bimbingin-beige">
@@ -98,9 +98,9 @@ export default function Home() {
                 setShowRoleChoice(false);
                 navigate("/register?role=mentor");
               }}
-              className="text-left p-4 md:p-5 rounded-xl border-2 border-bimbingin-dark bg-bimbingin-input hover:bg-bimbingin-dark group transition-all"
+              className="text-left p-4 md:p-5 rounded-2xl border-[1.5px] border-bimbingin-dark/25 bg-bimbingin-input hover:bg-bimbingin-dark hover:border-bimbingin-dark group transition-all shadow-sm"
             >
-              <strong className="block font-display text-xl text-bimbingin-dark group-hover:text-bimbingin-mustard">
+              <strong className="block font-display text-lg text-bimbingin-dark group-hover:text-bimbingin-mustard">
                 Mentor Akademik
               </strong>
               <span className="text-sm text-bimbingin-muted group-hover:text-bimbingin-beige">

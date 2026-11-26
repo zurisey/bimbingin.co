@@ -10,7 +10,7 @@ export default function Modal({ onClose, children, maxWidth = "max-w-lg" }) {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`bg-bimbingin-beige border-[2.5px] border-bimbingin-dark rounded-[20px] p-6 md:p-8 w-full ${maxWidth} shadow-xl relative max-h-[90vh] overflow-y-auto scroll-area animate-scale-in`}
+        className={`bg-bimbingin-beige border-[1.5px] border-bimbingin-dark/25 rounded-[20px] p-6 md:p-7 w-full ${maxWidth} shadow-2xl relative max-h-[90vh] overflow-y-auto scroll-area animate-scale-in`}
       >
         {onClose && (
           <button
