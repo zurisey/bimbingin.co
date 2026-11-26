@@ -13,7 +13,7 @@ export default function Logo({ showText = true, iconSize = "w-9 h-9", textSize =
           src="/images/logo.png"
           alt="bimbingin.co"
           onError={() => setImgError(true)}
-          className={`${iconSize} object-contain rounded-xl`}
+          className={`${iconSize} object-contain shrink-0`}
         />
       ) : (
         <span className={`${iconSize} rounded-xl bg-bimbingin-dark text-bimbingin-mustard font-display flex items-center justify-center text-xl leading-none shadow-sm`}>

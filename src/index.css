@@ -1493,6 +1493,14 @@ body {
   60% { transform: translateX(-3px); }
   80% { transform: translateX(3px); }
 }
+@keyframes spinCalm {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes skeletonShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
 
 .animate-fade-in { animation: fadeIn 0.8s var(--ease-out) both; }
 .animate-fade-in-up { animation: fadeInUp 0.9s var(--ease-out) both; }
@@ -1500,6 +1508,18 @@ body {
 .animate-scale-in { animation: scaleIn 0.65s var(--ease-out) both; }
 .animate-pulse-soft { animation: pulseSoft 3.2s ease-in-out infinite; }
 .animate-gentle-shake { animation: gentleShake 0.75s ease-in-out; }
+.animate-spin-calm { animation: spinCalm 1.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite; }
+
+.skeleton-box {
+  background: linear-gradient(
+    90deg,
+    rgba(18, 63, 54, 0.06) 25%,
+    rgba(174, 147, 92, 0.16) 50%,
+    rgba(18, 63, 54, 0.06) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeletonShimmer 2.6s ease-in-out infinite;
+}
 
 .stagger-1 { animation-delay: 120ms; }
 .stagger-2 { animation-delay: 240ms; }

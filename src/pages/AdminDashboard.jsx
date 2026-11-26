@@ -8,6 +8,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import Avatar from "../components/ui/Avatar";
 import Modal from "../components/ui/Modal";
+import { AdminSkeleton } from "../components/ui/Skeleton";
 import { useToast } from "../lib/toastContext";
 
 export default function AdminDashboard() {
@@ -151,11 +152,8 @@ export default function AdminDashboard() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-bimbingin-beige">
-        <div className="text-center">
-          <div className="w-10 h-10 border-4 border-bimbingin-card border-t-bimbingin-dark rounded-full animate-spin mx-auto mb-4" />
-          <p className="font-bold text-bimbingin-dark text-sm">Memuat Dasbor Admin...</p>
-        </div>
+      <div className="min-h-screen bg-bimbingin-beige pt-20">
+        <AdminSkeleton />
       </div>
     );
   }
@@ -199,7 +197,11 @@ export default function AdminDashboard() {
       <aside className={`side-drawer ${drawerOpen ? "open" : ""}`} aria-hidden={!drawerOpen}>
         <div className="side-drawer__head">
           <div className="brand-lockup">
-            <span className="brand-mark">b.</span>
+            <img
+              src="/images/logo.png"
+              alt="bimbingin.co"
+              className="w-10 h-10 object-contain rounded-xl bg-bimbingin-beige p-1 shrink-0"
+            />
             <div>
               <strong className="brand-title">bimbingin.co</strong>
               <small className="brand-tagline">Panel Administrator</small>

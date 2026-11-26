@@ -40,14 +40,17 @@ export default function Home() {
             Temukan mentor akademik terbaik untuk skripsi, tugas akhir, olah data, dan pengembangan keahlianmu — lulus lebih terarah tanpa stres.
           </p>
 
-          <div className="flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto">
-            <Link to="/login" className="btn-pill-primary btn-pill-primary--lg w-full sm:w-auto">
+          <div className="flex flex-col sm:flex-row items-center gap-3.5 w-full sm:w-auto">
+            <Link
+              to="/login"
+              className="btn-pill-primary w-full sm:w-48 h-12 !min-w-0 !px-5 text-lg"
+            >
               Login
             </Link>
             <button
               type="button"
               onClick={() => setShowRoleChoice(true)}
-              className="btn-pill-secondary w-full sm:w-auto px-7"
+              className="btn-pill-secondary w-full sm:w-48 h-12 !px-5 text-lg"
             >
               Daftar Akun
             </button>

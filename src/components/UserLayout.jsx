@@ -261,7 +261,11 @@ export default function UserLayout() {
       <aside className={`side-drawer ${drawerOpen ? "open" : ""}`} aria-hidden={!drawerOpen}>
         <div className="side-drawer__head">
           <div className="brand-lockup">
-            <span className="brand-mark">b.</span>
+            <img
+              src="/images/logo.png"
+              alt="bimbingin.co"
+              className="w-10 h-10 object-contain rounded-xl bg-bimbingin-beige p-1 shrink-0"
+            />
             <div>
               <strong className="brand-title">bimbingin.co</strong>
               <small className="brand-tagline">Mentoring Akademik Terpercaya</small>

@@ -14,6 +14,7 @@ import Button from "../../components/ui/Button";
 import Modal from "../../components/ui/Modal";
 import StatusBadge from "../../components/ui/StatusBadge";
 import FormField, { SelectField } from "../../components/ui/FormField";
+import { MentorGridSkeleton, ChatSkeleton, HistorySkeleton, ProfileSkeleton } from "../../components/ui/Skeleton";
 import { useToast } from "../../lib/toastContext";
 
 // Helper untuk menghitung tanggal terdekat dari nama hari (Senin-Minggu)
@@ -127,9 +128,7 @@ export const DashHome = () => {
 
       {/* Mentor Pilihan Grid */}
       {isLoading ? (
-        <div className="text-center py-12 font-bold text-bimbingin-dark animate-pulse-soft">
-          Memuat mentor pilihan...
-        </div>
+        <MentorGridSkeleton count={3} />
       ) : promoMentors.length === 0 ? (
         <div className="bg-bimbingin-card border-[1.5px] border-bimbingin-dark/20 rounded-[18px] p-10 text-center shadow-sm">
           <p className="font-semibold text-bimbingin-muted mb-4">Belum ada mentor aktif yang tersedia saat ini.</p>
@@ -694,7 +693,7 @@ export const DashSearch = () => {
         <div className="min-h-[60vh] flex items-center justify-center text-center animate-fade-in">
           {paymentState === "processing" && (
             <div className="max-w-md flex flex-col items-center gap-4">
-              <div className="w-20 h-20 rounded-full border-4 border-bimbingin-dark/20 border-t-bimbingin-dark animate-spin" />
+              <div className="w-16 h-16 rounded-full border-[3px] border-bimbingin-dark/20 border-t-bimbingin-dark animate-spin-calm" />
               <h2 className="font-display text-3xl text-bimbingin-charcoal">Pembayaran sedang diproses...</h2>
               <p className="text-sm text-bimbingin-muted">
                 Mohon tunggu sebentar, sistem sedang memverifikasi transaksi Anda melalui Midtrans.
@@ -842,9 +841,7 @@ export const DashSearch = () => {
       )}
 
       {isLoading ? (
-        <div className="text-center py-12 font-bold text-bimbingin-dark animate-pulse-soft">
-          Memuat daftar mentor...
-        </div>
+        <MentorGridSkeleton count={6} />
       ) : displayedMentors.length === 0 ? (
         <div className="bg-bimbingin-card border-[1.5px] border-bimbingin-dark/20 rounded-[18px] p-12 text-center shadow-sm">
           <p className="font-bold text-bimbingin-muted">
@@ -1196,12 +1193,7 @@ export const DashChat = () => {
   };
 
   if (isLoadingSessions) {
-    return (
-      <div className="view--chat items-center justify-center text-center">
-        <div className="w-10 h-10 border-4 border-bimbingin-card border-t-bimbingin-dark rounded-full animate-spin mb-3" />
-        <p className="text-sm font-bold text-bimbingin-dark">Menyinkronkan sesi obrolan...</p>
-      </div>
-    );
+    return <ChatSkeleton />;
   }
 
   if (activeSessions.length === 0) {
@@ -1557,9 +1549,7 @@ export const DashHistory = () => {
       </div>
 
       {isLoading ? (
-        <div className="text-center py-12 font-bold text-bimbingin-dark animate-pulse-soft">
-          Menyinkronkan histori sesi...
-        </div>
+        <HistorySkeleton />
       ) : history.length === 0 ? (
         <div className="py-12 px-4 flex flex-col items-center justify-center text-center gap-5 animate-fade-in">
           <svg viewBox="0 0 260 210" width="220" height="178" aria-hidden="true">
@@ -1826,11 +1816,7 @@ export const DashProfile = () => {
   };
 
   if (isLoading) {
-    return (
-      <div className="view--app text-center font-bold text-bimbingin-dark animate-pulse-soft">
-        Memuat profil...
-      </div>
-    );
+    return <ProfileSkeleton />;
   }
 
   // ---------------- VIEW: EDIT PROFIL ----------------
