@@ -174,13 +174,19 @@ export default function Register() {
           hourly_rate: parseInt(String(mentorData.hourly_rate).replace(/[^0-9]/g, ""), 10) || 50000,
           is_verified: false,
           is_open: true,
+          session_media: mentorData.channel,
           schedule_days: buildScheduleDaysWithChannel(mentorData.channel),
           schedule_hours: "09:00-17:00",
         };
         if (ktpUrl) merchantPayload.ktp_url = ktpUrl;
         if (certUrl) merchantPayload.certificate_url = certUrl;
 
-        const { error: mErr } = await supabase.from("merchants").upsert(merchantPayload);
+        let { error: mErr } = await supabase.from("merchants").upsert(merchantPayload);
+        if (mErr && mErr.message?.includes("session_media")) {
+          const fallbackPayload = { ...merchantPayload };
+          delete fallbackPayload.session_media;
+          ({ error: mErr } = await supabase.from("merchants").upsert(fallbackPayload));
+        }
         if (mErr) console.warn("Merchant upsert warning:", mErr.message);
       }
 

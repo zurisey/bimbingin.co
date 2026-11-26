@@ -3,7 +3,7 @@ import { supabase } from "../lib/supabase";
 import { formatRupiah } from "../lib/format";
 import {
   Users, Search, PowerOff, BarChart3, FileText, Check, X,
-  Menu, Clock, MessageCircle, Home, LogOut, Eye
+  Menu, Clock, MessageCircle, Home, LogOut, Eye, Wallet
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import Avatar from "../components/ui/Avatar";
@@ -15,10 +15,11 @@ export default function AdminDashboard() {
   const navigate = useNavigate();
   const { showToast } = useToast();
 
-  const [tab, setTab] = useState("verified"); // 'verified' | 'pending'
+  const [tab, setTab] = useState("verified"); // 'verified' | 'pending' | 'payouts'
   const [pendingMentors, setPendingMentors] = useState([]);
   const [verifiedMentors, setVerifiedMentors] = useState([]);
   const [mentorTransactions, setMentorTransactions] = useState([]);
+  const [payoutRequests, setPayoutRequests] = useState([]);
   const [verifiedSearch, setVerifiedSearch] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -30,19 +31,27 @@ export default function AdminDashboard() {
   const [targetMentor, setTargetMentor] = useState(null);
 
   const fetchMentors = async () => {
-    const [{ data: pendingData, error: pendingError }, { data: verifiedData, error: verifiedError }, { data: trxData }] =
-      await Promise.all([
-        supabase
-          .from("merchants")
-          .select("*, profiles (full_name, university, major, phone, email, avatar_url)")
-          .eq("is_verified", false),
-        supabase
-          .from("merchants")
-          .select("*, profiles (full_name, university, major, phone, email, avatar_url)")
-          .eq("is_verified", true)
-          .order("created_at", { ascending: false }),
-        supabase.from("transactions").select("id, merchant_id, amount, session_status, created_at"),
-      ]);
+    const [
+      { data: pendingData, error: pendingError },
+      { data: verifiedData, error: verifiedError },
+      { data: trxData },
+      { data: payoutData },
+    ] = await Promise.all([
+      supabase
+        .from("merchants")
+        .select("*, profiles (full_name, university, major, phone, email, avatar_url)")
+        .eq("is_verified", false),
+      supabase
+        .from("merchants")
+        .select("*, profiles (full_name, university, major, phone, email, avatar_url)")
+        .eq("is_verified", true)
+        .order("created_at", { ascending: false }),
+      supabase.from("transactions").select("id, merchant_id, amount, session_status, created_at"),
+      supabase
+        .from("mentor_payouts")
+        .select("*, merchants(full_name_with_title, profiles(full_name, email))")
+        .order("created_at", { ascending: false }),
+    ]);
 
     if (pendingError) console.error("Error fetching pending mentors:", pendingError);
     else setPendingMentors(pendingData || []);
@@ -51,6 +60,19 @@ export default function AdminDashboard() {
     else setVerifiedMentors(verifiedData || []);
 
     setMentorTransactions(trxData || []);
+    setPayoutRequests(payoutData || []);
+  };
+
+  const handlePayoutDecision = async (payoutId, status) => {
+    const label = status === "APPROVED" ? "menyetujui" : "menolak";
+    if (!window.confirm(`Yakin ingin ${label} permintaan pencairan dana ini?`)) return;
+    const { error } = await supabase
+      .from("mentor_payouts")
+      .update({ status, processed_at: new Date().toISOString() })
+      .eq("id", payoutId);
+    if (error) return showToast("Gagal memproses pencairan: " + error.message);
+    showToast(status === "APPROVED" ? "Pencairan dana disetujui!" : "Permintaan pencairan ditolak.");
+    fetchMentors();
   };
 
   useEffect(() => {
@@ -266,6 +288,19 @@ export default function AdminDashboard() {
             <span className="admin-count-badge">{pendingMentors.length}</span>
           </button>
 
+          <button
+            type="button"
+            onClick={() => setTab("payouts")}
+            className={`admin-pill-tab ${tab === "payouts" ? "active" : ""}`}
+          >
+            <span className="flex items-center gap-2">
+              <Wallet size={18} /> Pencairan Dana
+            </span>
+            <span className="admin-count-badge">
+              {payoutRequests.filter((p) => p.status === "PENDING").length}
+            </span>
+          </button>
+
           {tab === "verified" && (
             <div className="relative ml-auto w-full sm:w-72">
               <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-bimbingin-dark/60" />
@@ -384,6 +419,67 @@ export default function AdminDashboard() {
                         <Check size={18} />
                       </button>
                     </div>
+                  </article>
+                );
+              })}
+            </div>
+          )
+        )}
+
+        {/* TAB: PAYOUTS */}
+        {tab === "payouts" && (
+          payoutRequests.length === 0 ? (
+            <div className="bg-bimbingin-card border-[1.5px] border-bimbingin-dark/20 rounded-[18px] p-12 text-center shadow-sm">
+              <p className="font-semibold text-bimbingin-muted">Belum ada permintaan pencairan dana dari mentor.</p>
+            </div>
+          ) : (
+            <div className="history-stack animate-fade-in-up">
+              {payoutRequests.map((p) => {
+                const mentorName = p.merchants?.full_name_with_title || p.merchants?.profiles?.full_name || "Mentor";
+                return (
+                  <article key={p.id} className="history-card">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="font-display text-xl text-bimbingin-dark">{mentorName}</h3>
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase ${
+                            p.status === "APPROVED"
+                              ? "bg-bimbingin-dark text-bimbingin-beige"
+                              : p.status === "REJECTED"
+                                ? "bg-red-100 text-[#E02424]"
+                                : "bg-bimbingin-mustard/25 text-bimbingin-espresso"
+                          }`}
+                        >
+                          {p.status}
+                        </span>
+                      </div>
+                      <p className="text-sm font-semibold text-bimbingin-dark">
+                        {formatRupiah(p.amount)} • {p.bank_name} ({p.account_number} a.n. {p.account_name})
+                      </p>
+                      <p className="text-xs text-bimbingin-muted">
+                        Diajukan: {new Date(p.created_at).toLocaleString("id-ID")}
+                      </p>
+                    </div>
+
+                    {p.status === "PENDING" && (
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handlePayoutDecision(p.id, "REJECTED")}
+                          className="admin-icon-pill !text-[#E02424] !border-[#E02424]/40 hover:!bg-[#E02424] hover:!text-white"
+                          title="Tolak Pencairan"
+                        >
+                          <X size={17} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handlePayoutDecision(p.id, "APPROVED")}
+                          className="admin-detail-pill !bg-bimbingin-dark !text-bimbingin-mustard hover:!bg-bimbingin-teal"
+                        >
+                          <Check size={16} className="mr-1" /> Setujui
+                        </button>
+                      </div>
+                    )}
                   </article>
                 );
               })}

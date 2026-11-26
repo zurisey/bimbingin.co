@@ -2,12 +2,13 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate, useSearchParams, useOutletContext } from "react-router-dom";
 import { supabase } from "../../lib/supabase";
 import { processPayment } from "../../lib/midtrans";
-import { formatRupiah, MENTOR_CHANNELS, extractMentorChannel, buildScheduleDaysWithChannel } from "../../lib/format";
+import { formatRupiah, MENTOR_CHANNELS, DAYS_OF_WEEK, DEFAULT_SLOT_TIMES, extractMentorChannel, buildScheduleDaysWithChannel } from "../../lib/format";
 import {
   User, BookOpen, MessageCircle, Clock, ShieldCheck, CheckCircle,
   X, ArrowLeft, Play, Square, Share2, Send, LogOut,
   AlertTriangle, TimerReset, HelpCircle, ThumbsUp, Trash2,
-  Search, SlidersHorizontal, Star, Ticket, Paperclip, Mic, Edit3, Upload, ChevronRight
+  Search, SlidersHorizontal, Star, Ticket, Paperclip, Mic, Edit3, Upload, ChevronRight,
+  FileText, Download, Calendar, Wallet
 } from "lucide-react";
 import Avatar from "../../components/ui/Avatar";
 import Button from "../../components/ui/Button";
@@ -199,6 +200,9 @@ export const DashSearch = () => {
   // Booking flow stages: 'list' | 'detail' | 'schedule' | 'confirm' | 'checkout' | 'status'
   const [stage, setStage] = useState("list");
   const [selectedMentor, setSelectedMentor] = useState(null);
+  const [mentorReviews, setMentorReviews] = useState([]);
+  const [mentorSlots, setMentorSlots] = useState([]);
+  const [bookedSlots, setBookedSlots] = useState([]);
   const [selectedSlot, setSelectedSlot] = useState({ day: "Minggu", time: "11:00" });
   const [scheduleForm, setScheduleForm] = useState({
     date: getNextDateForDayName("Minggu"),
@@ -281,10 +285,34 @@ export const DashSearch = () => {
     showToast("Tautan profil mentor berhasil disalin!");
   };
 
+  const loadMentorExtras = async (mentorId) => {
+    const [{ data: revData }, { data: slotData }, { data: trxData }] = await Promise.all([
+      supabase
+        .from("reviews")
+        .select("id, rating, comment, created_at, profiles(full_name)")
+        .eq("merchant_id", mentorId)
+        .order("created_at", { ascending: false })
+        .limit(3),
+      supabase
+        .from("mentor_slots")
+        .select("day_of_week, slot_time, is_available")
+        .eq("merchant_id", mentorId),
+      supabase
+        .from("transactions")
+        .select("schedule_date, schedule_time, session_status")
+        .eq("merchant_id", mentorId)
+        .in("session_status", ["WAITING", "ACTIVE", "EXTENDED"]),
+    ]);
+    setMentorReviews(revData || []);
+    setMentorSlots(slotData || []);
+    setBookedSlots(trxData || []);
+  };
+
   const openMentorDetail = (mentor) => {
     setSelectedMentor(mentor);
     setUsePromoCoupon(false);
     setStage("detail");
+    loadMentorExtras(mentor.id);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -414,12 +442,27 @@ export const DashSearch = () => {
               <div className="flex items-center gap-2 justify-center md:justify-start">
                 <span className="stars-row">★★★★★</span>
                 <span className="text-sm font-semibold text-bimbingin-muted">
-                  {selectedMentor.rating || "4.9"} • Terverifikasi
+                  {selectedMentor.rating || "5.0"} {selectedMentor.review_count ? `(${selectedMentor.review_count} ulasan)` : "• Terverifikasi"}
                 </span>
               </div>
               <p className="font-display text-3xl text-bimbingin-dark mt-2">
                 {formatRupiah(selectedMentor.hourly_rate)} <span className="text-base font-sans font-semibold text-bimbingin-muted">/ jam</span>
               </p>
+
+              {mentorReviews.length > 0 && (
+                <div className="mt-3 space-y-2 text-left max-w-xl">
+                  <p className="text-xs font-extrabold uppercase tracking-wider text-bimbingin-muted">Ulasan Terbaru</p>
+                  {mentorReviews.map((rev) => (
+                    <div key={rev.id} className="p-2.5 rounded-xl bg-bimbingin-input border border-bimbingin-dark/15 text-xs">
+                      <div className="flex items-center justify-between font-bold text-bimbingin-dark">
+                        <span>{rev.profiles?.full_name || "Mahasiswa"}</span>
+                        <span className="text-bimbingin-mustard">{"★".repeat(rev.rating)}</span>
+                      </div>
+                      {rev.comment && <p className="text-bimbingin-muted mt-0.5">{rev.comment}</p>}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
@@ -440,6 +483,31 @@ export const DashSearch = () => {
 
   // ---------------- STAGE: PILIH SESI (view-pilih-sesi) ----------------
   if (stage === "schedule" && selectedMentor) {
+    const activeDayGrid = mentorSlots.length > 0
+      ? DAYS_OF_WEEK.map((day) => ({
+          day,
+          slots: mentorSlots
+            .filter((s) => s.day_of_week === day && s.is_available)
+            .sort((a, b) => a.slot_time.localeCompare(b.slot_time))
+            .map((s) => {
+              const dateForDay = getNextDateForDayName(day);
+              const isBooked = bookedSlots.some(
+                (b) => b.schedule_date === dateForDay && b.schedule_time?.slice(0, 5) === s.slot_time.slice(0, 5)
+              );
+              return { time: s.slot_time, status: isBooked ? "booked" : "available" };
+            }),
+        }))
+      : WEEKLY_SLOTS_TEMPLATE.map((dayObj) => ({
+          day: dayObj.day,
+          slots: dayObj.slots.map((s) => {
+            const dateForDay = getNextDateForDayName(dayObj.day);
+            const isBooked = bookedSlots.some(
+              (b) => b.schedule_date === dateForDay && b.schedule_time?.slice(0, 5) === s.time.slice(0, 5)
+            );
+            return { ...s, status: isBooked ? "booked" : s.status };
+          }),
+        }));
+
     return (
       <div className="view--app">
         <div className="schedule-board animate-scale-in">
@@ -453,38 +521,42 @@ export const DashSearch = () => {
             </span>
           </div>
 
-          {/* Weekly Slot Grid dari Demo */}
+          {/* Weekly Slot Grid Dinamis */}
           <div className="schedule-grid">
-            {WEEKLY_SLOTS_TEMPLATE.map((dayObj) => (
+            {activeDayGrid.map((dayObj) => (
               <div key={dayObj.day} className="day-col">
                 <div className="day-header-box">{dayObj.day}</div>
-                {dayObj.slots.map((slot) => {
-                  const isSelected = selectedSlot.day === dayObj.day && selectedSlot.time === slot.time;
-                  const cls =
-                    slot.status === "booked"
-                      ? "slot-pill--booked"
-                      : isSelected
-                        ? "slot-pill--selected"
-                        : "slot-pill--available";
-                  return (
-                    <button
-                      key={slot.time}
-                      type="button"
-                      disabled={slot.status === "booked"}
-                      onClick={() => {
-                        setSelectedSlot({ day: dayObj.day, time: slot.time });
-                        setScheduleForm((prev) => ({
-                          ...prev,
-                          date: getNextDateForDayName(dayObj.day),
-                          time: slot.time,
-                        }));
-                      }}
-                      className={`slot-pill ${cls}`}
-                    >
-                      {slot.time}
-                    </button>
-                  );
-                })}
+                {dayObj.slots.length === 0 ? (
+                  <span className="text-center text-xs font-semibold text-bimbingin-espresso/60 py-2">-</span>
+                ) : (
+                  dayObj.slots.map((slot) => {
+                    const isSelected = selectedSlot.day === dayObj.day && selectedSlot.time === slot.time;
+                    const cls =
+                      slot.status === "booked"
+                        ? "slot-pill--booked"
+                        : isSelected
+                          ? "slot-pill--selected"
+                          : "slot-pill--available";
+                    return (
+                      <button
+                        key={slot.time}
+                        type="button"
+                        disabled={slot.status === "booked"}
+                        onClick={() => {
+                          setSelectedSlot({ day: dayObj.day, time: slot.time });
+                          setScheduleForm((prev) => ({
+                            ...prev,
+                            date: getNextDateForDayName(dayObj.day),
+                            time: slot.time,
+                          }));
+                        }}
+                        className={`slot-pill ${cls}`}
+                      >
+                        {slot.time}
+                      </button>
+                    );
+                  })
+                )}
               </div>
             ))}
           </div>
@@ -913,7 +985,15 @@ export const DashChat = () => {
   const [isExtending, setIsExtending] = useState(false);
   const [isLoadingSessions, setIsLoadingSessions] = useState(true);
   const [isRecordingVoice, setIsRecordingVoice] = useState(false);
+  const [isUploadingMedia, setIsUploadingMedia] = useState(false);
+  const [sessionReview, setSessionReview] = useState(null);
+  const [showReviewModal, setShowReviewModal] = useState(false);
+  const [reviewForm, setReviewForm] = useState({ rating: 5, comment: "" });
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const chatBottomRef = useRef(null);
+  const chatFileInputRef = useRef(null);
+  const mediaRecorderRef = useRef(null);
+  const audioChunksRef = useRef([]);
   const [currentUser, setCurrentUser] = useState(null);
 
   useEffect(() => {
@@ -1003,12 +1083,22 @@ export const DashChat = () => {
     const sessionId = currentSession.id;
 
     const loadMessages = async () => {
-      const { data } = await supabase
-        .from("chats")
-        .select("*")
-        .eq("transaction_id", sessionId)
-        .order("created_at", { ascending: true });
-      if (active) setMessages(data || []);
+      const [{ data }, { data: revData }] = await Promise.all([
+        supabase
+          .from("chats")
+          .select("*")
+          .eq("transaction_id", sessionId)
+          .order("created_at", { ascending: true }),
+        supabase
+          .from("reviews")
+          .select("id, rating, comment")
+          .eq("transaction_id", sessionId)
+          .maybeSingle(),
+      ]);
+      if (active) {
+        setMessages(data || []);
+        setSessionReview(revData || null);
+      }
     };
     loadMessages();
 
@@ -1117,6 +1207,100 @@ export const DashChat = () => {
     const text = inputText;
     setInputText("");
     await sendMessage(text);
+  };
+
+  const uploadChatMedia = async (fileOrBlob, fileName) => {
+    if (!currentSession || !currentUser) return null;
+    const safeName = fileName.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const filePath = `${currentSession.id}/${crypto.randomUUID()}_${safeName}`;
+    const { error } = await supabase.storage.from("chat_attachments").upload(filePath, fileOrBlob);
+    if (error) {
+      showToast("Gagal mengunggah file: " + error.message);
+      return null;
+    }
+    const { data: { publicUrl } } = supabase.storage.from("chat_attachments").getPublicUrl(filePath);
+    return publicUrl;
+  };
+
+  const handleChatFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      showToast("Ukuran file maksimal 10MB.");
+      return;
+    }
+    setIsUploadingMedia(true);
+    const url = await uploadChatMedia(file, file.name);
+    if (url) {
+      await sendMessage(`[FILE]|${file.name}|${url}`);
+    }
+    setIsUploadingMedia(false);
+  };
+
+  const handleToggleVoiceRecord = async () => {
+    if (!isRecordingVoice) {
+      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+        showToast("Browser tidak mendukung perekaman audio.");
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const recorder = new MediaRecorder(stream);
+        audioChunksRef.current = [];
+        recorder.ondataavailable = (ev) => {
+          if (ev.data.size > 0) audioChunksRef.current.push(ev.data);
+        };
+        recorder.onstop = async () => {
+          stream.getTracks().forEach((t) => t.stop());
+          const blob = new Blob(audioChunksRef.current, { type: "audio/webm" });
+          if (blob.size === 0) return;
+          setIsUploadingMedia(true);
+          const url = await uploadChatMedia(blob, "voice_note.webm");
+          if (url) {
+            await sendMessage(`[AUDIO]|Voice Note|${url}`);
+          }
+          setIsUploadingMedia(false);
+        };
+        mediaRecorderRef.current = recorder;
+        recorder.start();
+        setIsRecordingVoice(true);
+        showToast("Merekam audio... Klik mikrofon lagi untuk mengirim.");
+      } catch {
+        showToast("Izin mikrofon ditolak atau tidak tersedia.");
+      }
+    } else {
+      mediaRecorderRef.current?.stop();
+      setIsRecordingVoice(false);
+    }
+  };
+
+  const handleSubmitReview = async (e) => {
+    e.preventDefault();
+    if (!currentSession || !currentUser || currentSession.isMentorSide) return;
+    setIsSubmittingReview(true);
+    const { data, error } = await supabase
+      .from("reviews")
+      .insert([
+        {
+          transaction_id: currentSession.id,
+          student_id: currentUser.id,
+          merchant_id: currentSession.merchant_id,
+          rating: reviewForm.rating,
+          comment: reviewForm.comment.trim(),
+        },
+      ])
+      .select("id, rating, comment")
+      .single();
+
+    if (error) {
+      showToast("Gagal mengirim ulasan: " + error.message);
+    } else {
+      setSessionReview(data);
+      setShowReviewModal(false);
+      showToast("Terima kasih! Ulasan mentor berhasil dikirim.");
+    }
+    setIsSubmittingReview(false);
   };
 
   const handleDeleteMessage = async (msg) => {
@@ -1380,7 +1564,35 @@ export const DashChat = () => {
                         isPending ? "opacity-60" : ""
                       }`}
                     >
-                      <span>{msg.message}</span>
+                      {msg.message?.startsWith("[FILE]|") ? (
+                        (() => {
+                          const [, fileName, fileUrl] = msg.message.split("|");
+                          return (
+                            <a
+                              href={fileUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="flex items-center gap-2.5 underline font-semibold break-all"
+                            >
+                              <FileText size={18} className="shrink-0" />
+                              <span>{fileName || "Lampiran Berkas"}</span>
+                              <Download size={15} className="shrink-0" />
+                            </a>
+                          );
+                        })()
+                      ) : msg.message?.startsWith("[AUDIO]|") ? (
+                        (() => {
+                          const [, label, audioUrl] = msg.message.split("|");
+                          return (
+                            <div className="space-y-1">
+                              <span className="text-xs font-bold block opacity-85">{label || "Pesan Suara"}</span>
+                              <audio controls src={audioUrl} className="max-w-[230px] h-9" />
+                            </div>
+                          );
+                        })()
+                      ) : (
+                        <span>{msg.message}</span>
+                      )}
                       <span className="block text-[11px] opacity-75 mt-1">
                         {isPending
                           ? "Mengirim..."
@@ -1403,22 +1615,38 @@ export const DashChat = () => {
               <div ref={chatBottomRef} />
             </div>
 
-            {/* Composer atau Pill Sesi Selesai */}
+            {/* Composer atau Pill Sesi Selesai + Rating Pasca-Sesi */}
             {isFinished ? (
-              <div className="mt-4 flex justify-center">
+              <div className="mt-4 flex flex-col items-center gap-3">
                 <div className="session-ended-pill">Sesi sudah selesai</div>
+                {!currentSession.isMentorSide && (
+                  sessionReview ? (
+                    <div className="px-4 py-2 rounded-2xl bg-bimbingin-mustard/20 border border-bimbingin-mustard/50 text-xs font-bold text-bimbingin-espresso">
+                      Ulasanmu: {"★".repeat(sessionReview.rating)} {sessionReview.comment ? `— "${sessionReview.comment}"` : ""}
+                    </div>
+                  ) : (
+                    <Button variant="mustard" size="sm" onClick={() => setShowReviewModal(true)}>
+                      <Star size={15} /> Beri Ulasan Mentor
+                    </Button>
+                  )
+                )}
               </div>
             ) : (
               <form onSubmit={handleSendMessage} className="mt-4 flex items-center gap-2">
+                <input
+                  ref={chatFileInputRef}
+                  type="file"
+                  accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
+                  onChange={handleChatFileChange}
+                  className="hidden"
+                />
                 <div className="chat-input-pill">
                   <button
                     type="button"
-                    onClick={() => {
-                      const note = window.prompt("Masukkan tautan draf/dokumen bimbingan (Google Drive / PDF):");
-                      if (note && note.trim()) sendMessage(`[Lampiran] ${note.trim()}`);
-                    }}
-                    className="text-bimbingin-dark hover:opacity-75 p-1"
-                    title="Lampirkan Tautan Draf"
+                    disabled={isUploadingMedia}
+                    onClick={() => chatFileInputRef.current?.click()}
+                    className="text-bimbingin-dark hover:opacity-75 p-1 disabled:opacity-40"
+                    title="Lampirkan Berkas (PDF/DOC/Gambar)"
                   >
                     <Paperclip size={20} />
                   </button>
@@ -1426,27 +1654,26 @@ export const DashChat = () => {
                     type="text"
                     value={inputText}
                     onChange={(e) => setInputText(e.target.value)}
-                    placeholder={isWaiting ? "tunggu sesi dimulai yaa... atau kirim pesan persiapan" : "Ketik Pesan..."}
+                    placeholder={
+                      isUploadingMedia
+                        ? "Mengunggah media..."
+                        : isWaiting
+                          ? "tunggu sesi dimulai yaa... atau kirim pesan persiapan"
+                          : "Ketik Pesan..."
+                    }
                   />
-                  <button type="submit" className="chat-send-btn" aria-label="Kirim pesan" title="Kirim">
+                  <button type="submit" disabled={isUploadingMedia} className="chat-send-btn" aria-label="Kirim pesan" title="Kirim">
                     <Send size={18} />
                   </button>
                 </div>
 
                 <button
                   type="button"
-                  onClick={() => {
-                    if (!isRecordingVoice) {
-                      setIsRecordingVoice(true);
-                      showToast("Merekam catatan suara... Klik mikrofon lagi untuk mengirim.");
-                    } else {
-                      setIsRecordingVoice(false);
-                      sendMessage("[Catatan Suara • 0:12]");
-                    }
-                  }}
+                  disabled={isUploadingMedia}
+                  onClick={handleToggleVoiceRecord}
                   className={`mic-circle-btn ${isRecordingVoice ? "recording" : ""}`}
                   aria-label="Pesan Suara"
-                  title="Rekam Catatan Suara"
+                  title="Rekam Pesan Suara"
                 >
                   <Mic size={22} />
                 </button>
@@ -1480,6 +1707,43 @@ export const DashChat = () => {
               );
             })}
           </div>
+        </Modal>
+      )}
+
+      {/* Modal Ulasan Pasca-Sesi */}
+      {showReviewModal && currentSession && (
+        <Modal onClose={() => !isSubmittingReview && setShowReviewModal(false)} maxWidth="max-w-md">
+          <h3 className="font-display text-2xl text-bimbingin-dark mb-1">Beri Ulasan Mentor</h3>
+          <p className="text-xs text-bimbingin-muted mb-4">
+            Bagikan pengalaman bimbinganmu bersama {currentSession.mentorTitle || currentSession.otherPartyProfile?.full_name || "Mentor"}
+          </p>
+          <form onSubmit={handleSubmitReview} className="space-y-4">
+            <div className="flex items-center justify-center gap-2 py-2">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  key={star}
+                  type="button"
+                  onClick={() => setReviewForm((f) => ({ ...f, rating: star }))}
+                  className={`text-3xl transition-transform hover:scale-110 ${
+                    star <= reviewForm.rating ? "text-bimbingin-mustard" : "text-bimbingin-dark/20"
+                  }`}
+                  aria-label={`${star} bintang`}
+                >
+                  ★
+                </button>
+              ))}
+            </div>
+            <FormField
+              label="Komentar (Opsional)"
+              type="text"
+              placeholder="Contoh: Penjelasannya sangat jelas dan terstruktur!"
+              value={reviewForm.comment}
+              onChange={(e) => setReviewForm((f) => ({ ...f, comment: e.target.value }))}
+            />
+            <button type="submit" disabled={isSubmittingReview} className="btn-pill-primary w-full">
+              {isSubmittingReview ? "Mengirim..." : "Kirim Ulasan"}
+            </button>
+          </form>
         </Modal>
       )}
     </div>
@@ -1636,6 +1900,22 @@ export const DashProfile = () => {
   const [files, setFiles] = useState({ ktp: null, cert: null });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // State jadwal slot mentor & pencairan dana
+  const [mySlots, setMySlots] = useState([]);
+  const [showSlotModal, setShowSlotModal] = useState(false);
+  const [isSavingSlots, setIsSavingSlots] = useState(false);
+
+  const [payouts, setPayouts] = useState([]);
+  const [netEarnings, setNetEarnings] = useState(0);
+  const [showPayoutModal, setShowPayoutModal] = useState(false);
+  const [payoutForm, setPayoutForm] = useState({
+    amount: "",
+    bank_name: "Bank Mandiri",
+    account_number: "",
+    account_name: "",
+  });
+  const [isRequestingPayout, setIsRequestingPayout] = useState(false);
+
   useEffect(() => {
     const fetchData = async () => {
       const { data: { user } } = await supabase.auth.getUser();
@@ -1655,10 +1935,22 @@ export const DashProfile = () => {
         setMentorForm({
           full_name_with_title: mData.full_name_with_title || "",
           specialization: mData.specialization || "",
-          channel: extractMentorChannel(mData.schedule_days),
+          channel: extractMentorChannel(mData),
           bio: mData.bio || "",
           hourly_rate: mData.hourly_rate || "",
         });
+
+        if (mData.is_verified) {
+          const [{ data: slotData }, { data: trxData }, { data: payoutData }] = await Promise.all([
+            supabase.from("mentor_slots").select("day_of_week, slot_time, is_available").eq("merchant_id", user.id),
+            supabase.from("transactions").select("amount").eq("merchant_id", user.id),
+            supabase.from("mentor_payouts").select("*").eq("merchant_id", user.id).order("created_at", { ascending: false }),
+          ]);
+          setMySlots(slotData || []);
+          const gross = (trxData || []).reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+          setNetEarnings(Math.round(gross * 0.9));
+          setPayouts(payoutData || []);
+        }
       }
       setIsLoading(false);
     };
@@ -1788,6 +2080,7 @@ export const DashProfile = () => {
       bio: mentorForm.bio,
       hourly_rate: parseInt(mentorForm.hourly_rate, 10) || 50000,
       is_open: true,
+      session_media: mentorForm.channel,
       schedule_days: buildScheduleDaysWithChannel(mentorForm.channel),
       schedule_hours: "09:00-17:00",
     };
@@ -1796,7 +2089,12 @@ export const DashProfile = () => {
     if (certUrl) payload.certificate_url = certUrl;
     if (merchantData?.is_verified !== true) payload.is_verified = false;
 
-    const { error } = await supabase.from("merchants").upsert(payload);
+    let { error } = await supabase.from("merchants").upsert(payload);
+    if (error && error.message?.includes("session_media")) {
+      const fallbackPayload = { ...payload };
+      delete fallbackPayload.session_media;
+      ({ error } = await supabase.from("merchants").upsert(fallbackPayload));
+    }
 
     if (!error) {
       setMerchantData({ ...merchantData, ...payload });
@@ -1806,6 +2104,95 @@ export const DashProfile = () => {
       showToast("Gagal mengirim pengajuan: " + error.message);
     }
     setIsSubmitting(false);
+  };
+
+  const committedPayouts = payouts
+    .filter((p) => p.status === "APPROVED" || p.status === "PENDING")
+    .reduce((acc, p) => acc + (Number(p.amount) || 0), 0);
+  const availableBalance = Math.max(0, netEarnings - committedPayouts);
+
+  const isSlotEnabled = (day, time) => {
+    const found = mySlots.find((s) => s.day_of_week === day && s.slot_time === time);
+    return found ? found.is_available : false;
+  };
+
+  const toggleMySlot = (day, time) => {
+    setMySlots((prev) => {
+      const idx = prev.findIndex((s) => s.day_of_week === day && s.slot_time === time);
+      if (idx >= 0) {
+        const copy = [...prev];
+        copy[idx] = { ...copy[idx], is_available: !copy[idx].is_available };
+        return copy;
+      }
+      return [...prev, { day_of_week: day, slot_time: time, is_available: true }];
+    });
+  };
+
+  const handleSaveSlots = async () => {
+    if (!profile?.id) return;
+    setIsSavingSlots(true);
+    const rows = mySlots.map((s) => ({
+      merchant_id: profile.id,
+      day_of_week: s.day_of_week,
+      slot_time: s.slot_time,
+      is_available: s.is_available,
+    }));
+    if (rows.length > 0) {
+      const { error } = await supabase
+        .from("mentor_slots")
+        .upsert(rows, { onConflict: "merchant_id,day_of_week,slot_time" });
+      if (error) {
+        showToast("Gagal menyimpan jadwal: " + error.message);
+        setIsSavingSlots(false);
+        return;
+      }
+    }
+    setIsSavingSlots(false);
+    setShowSlotModal(false);
+    showToast("Jadwal ketersediaan mentor berhasil disimpan!");
+  };
+
+  const handleRequestPayout = async (e) => {
+    e.preventDefault();
+    if (!profile?.id) return;
+    const reqAmount = parseInt(payoutForm.amount, 10) || 0;
+    if (reqAmount < 10000) {
+      showToast("Minimal pencairan dana adalah Rp 10.000.");
+      return;
+    }
+    if (reqAmount > availableBalance) {
+      showToast("Nominal melebihi saldo tersedia.");
+      return;
+    }
+    if (!payoutForm.account_number.trim() || !payoutForm.account_name.trim()) {
+      showToast("Lengkapi nomor rekening dan nama pemilik rekening.");
+      return;
+    }
+
+    setIsRequestingPayout(true);
+    const { data, error } = await supabase
+      .from("mentor_payouts")
+      .insert([
+        {
+          merchant_id: profile.id,
+          amount: reqAmount,
+          bank_name: payoutForm.bank_name,
+          account_number: payoutForm.account_number.trim(),
+          account_name: payoutForm.account_name.trim(),
+          status: "PENDING",
+        },
+      ])
+      .select()
+      .single();
+
+    if (error) {
+      showToast("Gagal mengajukan pencairan: " + error.message);
+    } else {
+      setPayouts((prev) => [data, ...prev]);
+      setPayoutForm((f) => ({ ...f, amount: "" }));
+      showToast("Permintaan pencairan dana berhasil dikirim ke Admin!");
+    }
+    setIsRequestingPayout(false);
   };
 
   const handleLogout = async () => {
@@ -2100,24 +2487,41 @@ export const DashProfile = () => {
         {/* Status Mentor / Lapak / Wait-Verify */}
         <div className="w-full flex flex-col gap-3">
           {merchantData?.is_verified === true ? (
-            <div className="w-full p-5 bg-bimbingin-dark rounded-[20px] text-bimbingin-beige flex items-center justify-between gap-4 border-2 border-bimbingin-dark shadow-sm">
-              <div className="text-left">
-                <h4 className="font-display text-xl text-bimbingin-mustard flex items-center gap-2">
-                  <CheckCircle size={18} /> Lapak Mentor Aktif
-                </h4>
-                <p className="text-xs text-bimbingin-beige/80 mt-0.5">
-                  {merchantData.is_open ? "Mahasiswa dapat memesan sesi dengan Anda." : "Lapak sedang ditutup sementara."}
-                </p>
+            <div className="space-y-3">
+              <div className="w-full p-5 bg-bimbingin-dark rounded-[20px] text-bimbingin-beige flex items-center justify-between gap-4 border-2 border-bimbingin-dark shadow-sm">
+                <div className="text-left">
+                  <h4 className="font-display text-xl text-bimbingin-mustard flex items-center gap-2">
+                    <CheckCircle size={18} /> Lapak Mentor Aktif
+                  </h4>
+                  <p className="text-xs text-bimbingin-beige/80 mt-0.5">
+                    {merchantData.is_open ? "Mahasiswa dapat memesan sesi dengan Anda." : "Lapak sedang ditutup sementara."}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleToggleLapak}
+                  className={`px-5 py-2 rounded-full text-xs font-extrabold uppercase transition-colors ${
+                    merchantData.is_open ? "bg-[#E02424] text-white" : "bg-bimbingin-mustard text-bimbingin-dark"
+                  }`}
+                >
+                  {merchantData.is_open ? "Tutup" : "Buka"}
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={handleToggleLapak}
-                className={`px-5 py-2 rounded-full text-xs font-extrabold uppercase transition-colors ${
-                  merchantData.is_open ? "bg-[#E02424] text-white" : "bg-bimbingin-mustard text-bimbingin-dark"
-                }`}
-              >
-                {merchantData.is_open ? "Tutup" : "Buka"}
-              </button>
+
+              <div className="w-full p-5 bg-bimbingin-card rounded-[20px] border-[1.5px] border-bimbingin-dark/20 flex items-center justify-between gap-4 shadow-sm">
+                <div className="text-left">
+                  <span className="text-xs font-bold text-bimbingin-muted block">Saldo Dapat Dicairkan (90%)</span>
+                  <strong className="font-display text-2xl text-bimbingin-dark">{formatRupiah(availableBalance)}</strong>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="secondary" size="sm" onClick={() => setShowSlotModal(true)}>
+                    <Calendar size={15} /> Atur Slot
+                  </Button>
+                  <Button variant="primary" size="sm" onClick={() => setShowPayoutModal(true)}>
+                    <Wallet size={15} /> Tarik Dana
+                  </Button>
+                </div>
+              </div>
             </div>
           ) : merchantData?.is_verified === false ? (
             <div className="verify-status-box mx-auto">
@@ -2157,6 +2561,124 @@ export const DashProfile = () => {
           </div>
         </div>
       </div>
+
+      {/* Modal Kelola Jadwal Slot Mentor */}
+      {showSlotModal && (
+        <Modal onClose={() => !isSavingSlots && setShowSlotModal(false)} maxWidth="max-w-3xl">
+          <h3 className="font-display text-2xl text-bimbingin-dark mb-1">Kelola Jadwal Slot Mingguan</h3>
+          <p className="text-xs text-bimbingin-muted mb-4">
+            Klik jam yang tersedia untuk menerima pemesanan mahasiswa.
+          </p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2.5 mb-5">
+            {DAYS_OF_WEEK.map((day) => (
+              <div key={day} className="flex flex-col gap-1.5">
+                <div className="py-1.5 rounded-lg bg-bimbingin-dark text-bimbingin-mustard text-center font-display text-sm">
+                  {day}
+                </div>
+                {DEFAULT_SLOT_TIMES.map((time) => {
+                  const active = isSlotEnabled(day, time);
+                  return (
+                    <button
+                      key={time}
+                      type="button"
+                      onClick={() => toggleMySlot(day, time)}
+                      className={`py-1.5 rounded-full text-xs font-bold border transition-all ${
+                        active
+                          ? "bg-bimbingin-selected border-bimbingin-dark text-bimbingin-dark shadow-sm"
+                          : "bg-bimbingin-input border-bimbingin-dark/20 text-bimbingin-muted"
+                      }`}
+                    >
+                      {time}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+          <div className="flex justify-end gap-3">
+            <button type="button" onClick={() => setShowSlotModal(false)} className="btn-pill-secondary">
+              Tutup
+            </button>
+            <button type="button" disabled={isSavingSlots} onClick={handleSaveSlots} className="btn-pill-primary">
+              {isSavingSlots ? "Menyimpan..." : "Simpan Jadwal"}
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {/* Modal Dompet & Pencairan Dana Mentor */}
+      {showPayoutModal && (
+        <Modal onClose={() => !isRequestingPayout && setShowPayoutModal(false)} maxWidth="max-w-lg">
+          <h3 className="font-display text-2xl text-bimbingin-dark mb-1">Pencairan Dana Mentor</h3>
+          <p className="text-xs text-bimbingin-muted mb-4">
+            Saldo tersedia: <strong className="text-bimbingin-dark">{formatRupiah(availableBalance)}</strong>
+          </p>
+
+          <form onSubmit={handleRequestPayout} className="space-y-3 mb-5">
+            <FormField
+              label="Nominal Penarikan (Rp) *"
+              type="number"
+              required
+              min={10000}
+              max={availableBalance}
+              placeholder="Contoh: 100000"
+              value={payoutForm.amount}
+              onChange={(e) => setPayoutForm((f) => ({ ...f, amount: e.target.value }))}
+            />
+            <SelectField
+              label="Bank Tujuan *"
+              value={payoutForm.bank_name}
+              onChange={(e) => setPayoutForm((f) => ({ ...f, bank_name: e.target.value }))}
+            >
+              {["Bank Mandiri", "Bank Central Asia", "Bank Rakyat Indonesia", "Bank Negara Indonesia", "BTN", "Seabank"].map(
+                (b) => (
+                  <option key={b} value={b}>{b}</option>
+                )
+              )}
+            </SelectField>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <FormField
+                label="Nomor Rekening *"
+                type="text"
+                required
+                placeholder="1234567890"
+                value={payoutForm.account_number}
+                onChange={(e) => setPayoutForm((f) => ({ ...f, account_number: e.target.value }))}
+              />
+              <FormField
+                label="Nama Pemilik Rekening *"
+                type="text"
+                required
+                placeholder="Sesuai buku tabungan"
+                value={payoutForm.account_name}
+                onChange={(e) => setPayoutForm((f) => ({ ...f, account_name: e.target.value }))}
+              />
+            </div>
+            <button type="submit" disabled={isRequestingPayout || availableBalance < 10000} className="btn-pill-primary w-full">
+              {isRequestingPayout ? "Mengirim..." : "Ajukan Pencairan"}
+            </button>
+          </form>
+
+          {payouts.length > 0 && (
+            <div className="border-t border-bimbingin-dark/15 pt-4 space-y-2">
+              <p className="text-xs font-extrabold uppercase tracking-wider text-bimbingin-muted">Riwayat Pencairan</p>
+              <div className="space-y-2 max-h-40 overflow-y-auto scroll-area">
+                {payouts.map((p) => (
+                  <div key={p.id} className="flex items-center justify-between p-2.5 rounded-xl bg-bimbingin-input text-xs">
+                    <div>
+                      <strong className="text-bimbingin-dark block">{formatRupiah(p.amount)}</strong>
+                      <span className="text-bimbingin-muted">{p.bank_name} • {p.account_number}</span>
+                    </div>
+                    <span className="px-2.5 py-0.5 rounded-full font-bold bg-bimbingin-mustard/25 text-bimbingin-espresso">
+                      {p.status}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </Modal>
+      )}
     </div>
   );
 };
